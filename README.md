@@ -59,6 +59,10 @@ Presets: `auto` · `default` · `regular` · `clear` · `thick` · `prism` · `s
 
 Not included: a native `wgpu`/WGSL port of the glass shader. The per-pixel shader is still GLSL (WebGL2) only.
 
+## Android example app
+
+`android/` holds a Kotlin app that runs the engine in a WebView. GitHub Actions builds the APK (workflow **android-apk**), see [`android/README.md`](android/README.md).
+
 ## Demo
 
 ```sh

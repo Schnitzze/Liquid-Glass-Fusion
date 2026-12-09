@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Liquid Glass</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f14; color: #fff;
+    font-family: system-ui, Roboto, sans-serif; touch-action: manipulation; }
+  #app { position: fixed; inset: 0; }
+  canvas#bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .nav { position: absolute; left: 16px; right: 16px; top: 14px; height: 56px; border-radius: 999px; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 22px; font-weight: 700; font-size: 18px; color: var(--lg-fg, #fff); }
+  .nav small { font-weight: 500; opacity: .75; font-size: 13px; }
+  .card { position: absolute; left: 16px; right: 16px; top: 92px; height: 176px; border-radius: 32px; padding: 20px 22px; color: var(--lg-fg, #fff); }
+  .card .t { font-size: 13px; opacity: .8; letter-spacing: .04em; text-transform: uppercase; }
+  .card b { display: block; font-size: 44px; margin: 2px 0 8px; font-variant-numeric: tabular-nums; }
+  .card input[type=range] { width: 100%; accent-color: #0a84ff; user-select: auto; touch-action: pan-y; }
+  .btns { position: absolute; left: 16px; top: 290px; display: flex; gap: 14px; }
+  .btn { width: 62px; height: 62px; border-radius: 999px; display: grid; place-items: center; color: var(--lg-fg, #fff); }
+  .btn svg { width: 26px; height: 26px; }
+  .orb { position: absolute; left: calc(50% - 80px); top: 400px; width: 160px; height: 160px; border-radius: 999px; touch-action: none; }
+  .hint { position: absolute; left: 0; right: 0; top: 568px; text-align: center; font-size: 13px; opacity: .85; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+  .merge { position: absolute; right: 22px; top: 292px; display: flex; gap: 4px; }
+  .merge div { width: 52px; height: 52px; border-radius: 999px; }
+  .tabs { position: absolute; left: 50%; bottom: 22px; translate: -50% 0; height: 68px; border-radius: 999px; display: flex; padding: 6px; gap: 2px; color: var(--lg-fg, #fff); }
+  .tabs button { all: unset; width: 80px; display: grid; place-items: center; align-content: center; font-size: 11px; gap: 2px; }
+  .tabs svg { width: 22px; height: 22px; }
+  .tabs .lg-selected { color: #0a84ff; }
+  #info { position: absolute; left: 0; right: 0; bottom: 100px; text-align: center; font: 11px ui-monospace, monospace; opacity: .6; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="bg"></canvas>
+  <div class="nav" id="nav"><span>Liquid Glass</span><small id="preset">regular</small></div>
+  <div class="card" id="card">
+    <div class="t">Refraction index</div><b id="iorv">1.50</b>
+    <input id="ior" type="range" min="1" max="2.4" step=".01" value="1.5">
+  </div>
+  <div class="btns">
+    <div class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></div>
+    <div class="btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+    <div class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+  </div>
+  <div class="merge"><div></div><div></div><div></div></div>
+  <div class="orb" id="orb"></div>
+  <div class="hint">Drag the lens over the text</div>
+  <div id="info"></div>
+  <div class="tabs" id="tabs">
+    <button data-p="regular"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>Regular</button>
+    <button data-p="clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="4"/></svg>Clear</button>
+    <button data-p="thick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg>Thick</button>
+    <button data-p="prism"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4l9 16H3z"/></svg>Prism</button>
+  </div>
+</div>
+<script src="lg/liquid-glass.js"></script>
+<script>
+// Procedural backdrop with edges and type for the glass to bend (original artwork).
+const cv = document.getElementById('bg'), g = cv.getContext('2d');
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+const W = cv.width = Math.round(innerWidth * dpr), H = cv.height = Math.round(innerHeight * dpr);
+g.scale(dpr, dpr);
+const w = innerWidth, h = innerHeight;
+const grad = g.createLinearGradient(0, 0, w, h);
+grad.addColorStop(0, '#1b2a6b'); grad.addColorStop(.5, '#a1307a'); grad.addColorStop(1, '#f08a3c');
+g.fillStyle = grad; g.fillRect(0, 0, w, h);
+for (const [x, y, r, c] of [[.2, .2, .55, '#33d1ff'], [.85, .35, .6, '#ffd23f'], [.4, .75, .7, '#7cff8a'], [.9, .9, .5, '#ff4f6d']]) {
+  const R = r * w, rg = g.createRadialGradient(x * w, y * h, 0, x * w, y * h, R);
+  rg.addColorStop(0, c + 'cc'); rg.addColorStop(1, c + '00'); g.fillStyle = rg; g.fillRect(0, 0, w, h);
+}
+g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2;
+for (let x = -h; x < w; x += 26) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + h, h); g.stroke(); }
+g.fillStyle = 'rgba(255,255,255,.92)'; g.font = '800 ' + Math.round(w * .24) + 'px system-ui, sans-serif';
+g.fillText('LIQUID', w * .06, h * .52); g.fillText('GLASS', w * .22, h * .52 + w * .26);
+g.font = '500 13px ui-monospace, monospace'; g.fillStyle = 'rgba(255,255,255,.7)';
+for (let i = 0; i < Math.ceil(h / 34); i++) g.fillText('n1 sin t1 = n2 sin t2  ·  F = F0 + (1-F0)(1-cos t)^5', 14, 20 + i * 34);
+
+const lg = LiquidGlass.create({ background: cv, preset: 'regular' });
+lg.add('#nav', { role: 'navbar' })
+  .add('#card', { role: 'card' })
+  .add('.btn', { role: 'button' })
+  .add('#orb', { draggable: { bounds: 'container', inertia: true }, profile: 1, bezel: 75, thickness: 90, zoom: 1.2, frost: 0 })
+  .add('.merge div', { group: 1, mergeK: 18 });
+lg.tabbar('#tabs');
+
+document.getElementById('info').textContent = 'engine: ' + lg.engine + ' · webgl2 ' + LiquidGlass.supports.webgl2;
+const ior = document.getElementById('ior'), iorv = document.getElementById('iorv');
+ior.addEventListener('input', () => { iorv.textContent = (+ior.value).toFixed(2); lg.set({ ior: +ior.value }); });
+const tabs = document.getElementById('tabs');
+let current = 'regular';
+function applyPreset(name) {
+  if (name === current) return; current = name;
+  const P = Object.assign({}, LiquidGlass.defaults, LiquidGlass.presets[name] || {});
+  lg.set(P); ior.value = P.ior; iorv.textContent = (+P.ior).toFixed(2);
+  document.getElementById('preset').textContent = name;
+}
+// The tab bar controller owns pointer handling, so follow its selected-state class instead of raw clicks.
+new MutationObserver(() => { const s = tabs.querySelector('.lg-selected'); if (s) applyPreset(s.dataset.p); })
+  .observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'] });
+</script>
+</body>
+</html>

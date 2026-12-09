@@ -1,0 +1,27 @@
+# Liquid Glass Fusion: Android example app
+
+A native Kotlin app (`MainActivity`) that hosts the Fusion engine in a WebView. Android's WebView is Chromium, so the **WebGL2 engine** runs the full optics on the phone's GPU: Snell refraction, dispersion, Fresnel, rim light, liquid merge, draggable lens with inertia and a glass tab bar.
+
+- `app/src/main/assets/index.html`: the app UI (backdrop canvas + glass elements).
+- The engine file `dist/liquid-glass.js` is copied from the repo into the app at build time (`copyEngine` task), so nothing is duplicated.
+- Assets are served through `WebViewAssetLoader` from `https://appassets.androidplatform.net`; the app needs no permissions.
+- minSdk 26 (Android 8), targetSdk 35.
+
+## Get the APK without installing anything
+
+1. Open the repo on GitHub → **Actions** → **android-apk** → latest run (or **Run workflow**).
+2. Download the artifact `LiquidGlass-debug-apk` (a zip containing `app-debug.apk`), unzip it on the phone and open the APK. Allow "install unknown apps" for your file manager or browser when asked.
+
+## Build locally
+
+Needs JDK 17, the Android SDK and Gradle ≥ 8.9:
+
+```sh
+gradle -p android assembleDebug      # → android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Or open the `android/` folder in Android Studio and press Run.
+
+## Use it in your own app
+
+Copy `dist/liquid-glass.js` into your assets, load it in a WebView through `WebViewAssetLoader` (ES modules and `file://` do not mix, so use the UMD file as here), and call `LiquidGlass.create({ background: canvas })`. Glass over a canvas, image or video uses the WebGL2 engine; glass over live HTML needs Chromium's SVG backdrop filter, which is less reliable inside WebView.
