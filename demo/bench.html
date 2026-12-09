@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>Liquid Glass: JS vs Rust/WASM</title>
+<body style="font:14px ui-monospace,monospace;background:#111;color:#ddd;padding:20px"><pre id="out">running…</pre>
+<script type="module">
+import LiquidGlass from '../dist/liquid-glass.mjs';
+import { initWasm } from '../dist/liquid-glass-wasm.mjs';
+const out = document.getElementById('out'); const log = (s) => (out.textContent += '\n' + s);
+out.textContent = '';
+const cases = [[60, 60, 30, {}], [560, 58, 29, { bezel: 22 }], [300, 190, 34, { bezel: 40, thickness: 60, ior: 1.7 }], [150, 150, 75, { profile: 1, bezel: 75, noInvert: false }], [1200, 800, 40, { bezel: 50 }]];
+const time = (fn, n) => { fn(); const t = performance.now(); for (let i = 0; i < n; i++) fn(); return (performance.now() - t) / n; };
+const js = cases.map(([w, h, r, p]) => LiquidGlass.bake(w, h, r, p));
+const jsT = cases.map(([w, h, r, p]) => time(() => LiquidGlass.bake(w, h, r, p), 5));
+const ok = await initWasm();
+log('wasm loaded: ' + ok + ' · engine.wasm=' + LiquidGlass.wasm);
+let same = true;
+cases.forEach(([w, h, r, p], i) => {
+  const a = js[i], b = LiquidGlass.bake(w, h, r, p);
+  const eq = a.dispURL === b.dispURL && a.specURL === b.specURL && a.shadeURL === b.shadeURL && Math.abs(a.scale - b.scale) < 1e-4;
+  same = same && eq;
+  const wt = time(() => LiquidGlass.bake(w, h, r, p), 5);
+  log(`${w}x${h}`.padEnd(10) + ' identical PNGs: ' + eq + `   JS ${jsT[i].toFixed(2)} ms   WASM ${wt.toFixed(2)} ms   ×${(jsT[i] / wt).toFixed(1)}`);
+});
+log(same ? 'RESULT: identical' : 'RESULT: MISMATCH');
+window.__done = same;
+</script>

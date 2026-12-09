@@ -1,0 +1,85 @@
+/*!
+ * liquid-glass.css — no-JS tier and shared tokens. MIT License (c) 2026 Schnitzze.
+ * Rim values follow glisse's measurements of iOS 26.1 `.glassEffect()` (edge line gone ~1.22px in,
+ * shine 0.30 on light pages, 0.13 on dark). Layering idea (blur → tint → rim → shadow) after
+ * nikdelvin/liquid-glass. Use this when JS is off, or as the base the engine upgrades.
+ *
+ *   <div class="lg">…</div>               regular material
+ *   <div class="lg lg--clear">…</div>     clear material (photos / video)
+ *   <div class="lg lg--tinted" style="--lg-tint: 10 132 255">…</div>
+ */
+:root {
+  --lg-light-x: -1;          /* light from the top-left, as iOS */
+  --lg-light-y: -1;
+  --lg-rim: 1.22px;
+  --lg-shine: 0.30;
+  --lg-edge: 0.22;
+  --lg-veil: 255 255 255;
+  --lg-veil-a: 0.18;
+  --lg-frost: 12px;
+  --lg-sat: 1.6;
+  --lg-tint: 255 255 255;
+  --lg-tint-a: 0;
+  --lg-shadow: 0 8px 24px rgb(0 0 0 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.06);
+  --lg-fg: #0b0b0f;
+  --lg-radius: 9999px;
+  --lg-ease: cubic-bezier(0.34, 1.56, 0.64, 1); /* springy overshoot for :active */
+}
+@media (prefers-color-scheme: dark) {
+  :root { --lg-shine: 0.13; --lg-edge: 0.10; --lg-veil: 0 0 0; --lg-veil-a: 0.22; --lg-fg: #fff;
+          --lg-shadow: 0 8px 24px rgb(0 0 0 / 0.35), 0 0 0 0.5px rgb(255 255 255 / 0.06); }
+}
+
+.lg {
+  position: relative;
+  isolation: isolate;
+  color: var(--lg-fg);
+  border-radius: var(--lg-radius);
+  corner-shape: superellipse(1.7); /* continuous corners where supported; engine reads it too */
+  background:
+    linear-gradient(rgb(var(--lg-tint) / var(--lg-tint-a)), rgb(var(--lg-tint) / var(--lg-tint-a))),
+    rgb(var(--lg-veil) / var(--lg-veil-a));
+  -webkit-backdrop-filter: blur(var(--lg-frost)) saturate(var(--lg-sat)) brightness(1.04);
+          backdrop-filter: blur(var(--lg-frost)) saturate(var(--lg-sat)) brightness(1.04);
+  box-shadow:
+    inset calc(var(--lg-light-x) * -1 * var(--lg-rim)) calc(var(--lg-light-y) * -1 * var(--lg-rim)) 0 -0.25px rgb(255 255 255 / calc(var(--lg-shine) * 2.2)),
+    inset calc(var(--lg-light-x) * var(--lg-rim)) calc(var(--lg-light-y) * var(--lg-rim)) 0 -0.25px rgb(255 255 255 / calc(var(--lg-shine) * 0.9)),
+    inset 0 0 0 0.5px rgb(255 255 255 / var(--lg-edge)),
+    inset 0 0 14px rgb(255 255 255 / 0.04),
+    var(--lg-shadow);
+  transition: scale 0.45s var(--lg-ease), box-shadow 0.3s ease;
+}
+/* specular glare: a soft highlight hugging the lit corner */
+.lg::before {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(120% 90% at 18% 0%, rgb(255 255 255 / calc(var(--lg-shine) * 0.5)), transparent 45%);
+  mix-blend-mode: plus-lighter;
+}
+.lg:is(button, a, [role="button"]):active { scale: 1.05; }
+
+.lg--clear  { --lg-frost: 3px; --lg-veil-a: 0.06; --lg-sat: 1.15; }
+.lg--thick  { --lg-frost: 18px; --lg-veil-a: 0.28; }
+.lg--tinted { --lg-tint-a: 0.32; --lg-veil-a: 0.04; color: #fff; }
+.lg--card   { --lg-radius: 26px; }
+.lg--panel  { --lg-radius: 34px; }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lg { background: rgb(var(--lg-veil) / 0.82); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lg { --lg-veil-a: 0.78; --lg-frost: 24px; }
+}
+@media (prefers-contrast: more) {
+  .lg { --lg-veil-a: 0.7; box-shadow: inset 0 0 0 1.5px currentColor, var(--lg-shadow); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg { transition: none; }
+  .lg:is(button, a, [role="button"]):active { scale: none; }
+}
+
+/* text/icons placed on glass follow the engine's adaptive tone (data-lg-tone + --lg-fg) */
+[data-lg-tone] { color: var(--lg-fg); }

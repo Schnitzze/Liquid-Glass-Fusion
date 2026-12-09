@@ -1,0 +1,28 @@
+{
+  "name": "liquid-glass-fusion",
+  "version": "2.0.0",
+  "description": "Physically based Liquid Glass for the web: Snell refraction, spectral dispersion, Fresnel, specular rim, liquid merging. WebGL2 + SVG backdrop + CSS tiers, web component and React bindings.",
+  "type": "module",
+  "main": "dist/liquid-glass.js",
+  "module": "dist/liquid-glass.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/liquid-glass.mjs", "require": "./dist/liquid-glass.js" },
+    "./element": "./dist/liquid-glass-element.mjs",
+    "./react": "./dist/react.mjs",
+    "./wasm": "./dist/liquid-glass-wasm.mjs",
+    "./css": "./dist/liquid-glass.css"
+  },
+  "files": ["dist", "src", "prebuilt", "rust/src", "rust/include", "rust/Cargo.toml", "bindings", "LIQUID_GLASS_AI_RULES.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "licenses"],
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "serve": "python3 -m http.server 5180",
+    "build:wasm": "bash tools/build-wasm.sh",
+    "test": "cd rust && cargo test --release && cargo build --release --examples && cd .. && node tools/golden.mjs"
+  },
+  "peerDependencies": { "react": ">=18" },
+  "peerDependenciesMeta": { "react": { "optional": true } },
+  "keywords": ["liquid-glass", "glass", "refraction", "webgl2", "svg-filter", "web-component", "react"],
+  "repository": { "type": "git", "url": "git+https://github.com/Schnitzze/Liquid-Glass-Fusion.git" },
+  "license": "MIT"
+}

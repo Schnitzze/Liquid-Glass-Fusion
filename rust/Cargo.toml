@@ -1,0 +1,29 @@
+[package]
+name = "liquid-glass-core"
+version = "2.0.0"
+edition = "2021"
+description = "Physically based Liquid Glass maps (Snell refraction, rim, glare, Fresnel, contact shade). no_std, WASM + C ABI + native Rust."
+license = "MIT"
+repository = "https://github.com/Schnitzze/Liquid-Glass-Fusion"
+keywords = ["liquid-glass", "refraction", "wasm", "ui", "glassmorphism"]
+categories = ["graphics", "no-std", "wasm"]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["std"]
+std = []
+
+[dependencies]
+libm = "0.2"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+dlmalloc = { version = "0.2", features = ["global"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Liquid Glass Fusion</title>
+<link rel="stylesheet" href="../dist/liquid-glass.css">
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0d0f14; color: #f3f4f7; }
+  h2 { font-size: 15px; letter-spacing: .04em; text-transform: uppercase; opacity: .6; margin: 32px 16px 10px; font-weight: 600; }
+  .stage { position: relative; height: 640px; max-width: 1100px; margin: 0 auto; overflow: hidden; border-radius: 28px; }
+  .stage canvas.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .nav { position: absolute; left: 50%; top: 22px; translate: -50% 0; width: min(560px, calc(100% - 32px)); height: 58px; border-radius: 999px;
+         display: flex; align-items: center; justify-content: space-between; padding: 0 22px; font-weight: 600; color: var(--lg-fg, #fff); }
+  .nav span { opacity: .75; font-weight: 500; margin-left: 18px; }
+  .btns { position: absolute; left: 32px; top: 120px; display: flex; gap: 14px; }
+  .btn { width: 60px; height: 60px; border-radius: 999px; display: grid; place-items: center; color: var(--lg-fg, #fff); }
+  .btn svg { width: 24px; height: 24px; }
+  .card { position: absolute; right: 32px; top: 120px; width: 300px; height: 190px; border-radius: 34px; padding: 22px; color: var(--lg-fg, #fff); }
+  .card b { font-size: 34px; display: block; margin-top: 6px; }
+  .orb { position: absolute; left: 44%; top: 280px; width: 150px; height: 150px; border-radius: 999px; cursor: grab; }
+  .merge { position: absolute; left: 40px; bottom: 140px; display: flex; gap: 6px; }
+  .merge div { width: 74px; height: 74px; border-radius: 999px; }
+  .tabs { position: absolute; left: 50%; bottom: 26px; translate: -50% 0; height: 66px; border-radius: 999px; display: flex; padding: 6px; gap: 2px; color: var(--lg-fg, #fff); }
+  .tabs button { all: unset; width: 84px; display: grid; place-items: center; font-size: 11px; gap: 2px; cursor: pointer; }
+  .tabs svg { width: 22px; height: 22px; }
+  .tabs .lg-selected { color: #0a84ff; }
+  .live { max-width: 1100px; margin: 0 auto; position: relative; border-radius: 28px; overflow: hidden; padding: 28px;
+          background: linear-gradient(135deg,#fbe3d0,#f3c9e8 40%,#bfd7ff); color: #111; min-height: 420px; }
+  .live p { columns: 2 260px; line-height: 1.55; font-size: 17px; margin: 0; }
+  .live .row { position: absolute; left: 28px; right: 28px; top: 70px; display: flex; flex-wrap: wrap; gap: 14px; }
+  .live .float { display: inline-flex; padding: 16px 30px; border-radius: 999px; font-weight: 600; font-size: 17px; }
+  .css-only { max-width: 1100px; margin: 0 auto 60px; padding: 36px 28px; border-radius: 28px; display: flex; gap: 16px; flex-wrap: wrap;
+              background: conic-gradient(from 200deg at 30% 60%, #ff5f6d, #ffc371, #47e891, #3a7bd5, #c471ed, #ff5f6d); }
+  .css-only .lg { padding: 16px 26px; font-weight: 600; }
+  .panel { position: fixed; right: 16px; bottom: 16px; z-index: 10; width: 230px; padding: 14px; border-radius: 22px; font-size: 12px; background: rgba(20,22,28,.85); backdrop-filter: blur(12px); }
+  .panel label { display: grid; grid-template-columns: 70px 1fr 34px; align-items: center; gap: 6px; margin: 4px 0; }
+  .panel select { width: 100%; margin-bottom: 6px; }
+  @media (max-width: 720px) { .card { display: none; } .btns { left: 16px; } .tabs button { width: 62px; } .panel { display: none; } }
+</style>
+</head>
+<body>
+<h2>WebGL2 engine — full optics over an image / canvas</h2>
+<div class="stage" id="stage">
+  <canvas class="bg" id="bg" width="1100" height="640"></canvas>
+  <div class="nav" id="nav"><b>Fusion</b><div><span>Home</span><span>Library</span><span>Search</span></div></div>
+  <div class="btns">
+    <div class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></div>
+    <div class="btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+    <div class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+  </div>
+  <div class="card" id="card">Refraction index<b id="iorv">1.50</b><small>Snell · dispersion · Fresnel</small></div>
+  <div class="orb" id="orb" title="drag me"></div>
+  <div class="merge"><div></div><div></div><div></div></div>
+  <div class="tabs" id="tabs">
+    <button><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>Home</button>
+    <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="4"/></svg>Library</button>
+    <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg>Search</button>
+    <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>You</button>
+  </div>
+</div>
+
+<h2>DOM engine — &lt;liquid-glass&gt; over live HTML</h2>
+<div class="live" id="live">
+  <p>Glass over real page content: in Chromium the rim refracts through an SVG backdrop filter baked from the same Snell-law physics as the shader, with three-channel dispersion. Safari and Firefox get the iOS-measured fallback rim. Scroll, select text, resize the window: the maps re-bake when the box changes. Lorem-free filler: the quick brown fox jumps over the lazy dog, 0123456789, sphinx of black quartz judge my vow. Bright edges and small type show the lensing best, so this paragraph is deliberately dense with letters, numbers and punctuation — ( ) [ ] { } / \ | — to give the bevel something to bend.</p>
+  <div class="row">
+  <liquid-glass class="float" preset="regular">Regular</liquid-glass>
+  <liquid-glass class="float" preset="clear">Clear</liquid-glass>
+  <liquid-glass class="float" preset="prism">Prism</liquid-glass>
+  <liquid-glass class="float" preset="tinted" tint="#0a84ff" tinta="0.35" style="color:#fff">Tinted</liquid-glass>
+  </div>
+</div>
+
+<h2>CSS-only tier — no JavaScript</h2>
+<div class="css-only">
+  <div class="lg">Regular</div><div class="lg lg--clear">Clear</div><div class="lg lg--thick">Thick</div>
+  <div class="lg lg--tinted" style="--lg-tint: 10 132 255">Tinted</div><button class="lg" style="font:inherit;border:0">Press me</button>
+</div>
+
+<div class="panel" id="panel">
+  <select id="preset"><option>default</option><option>regular</option><option>clear</option><option>thick</option><option>prism</option><option>subtle</option><option>crystal</option></select>
+  <label>IOR <input type="range" min="1" max="2.4" step=".01" value="1.5" data-k="ior"><output></output></label>
+  <label>Bezel <input type="range" min="4" max="70" step="1" value="30" data-k="bezel"><output></output></label>
+  <label>Thick <input type="range" min="4" max="120" step="1" value="44" data-k="thickness"><output></output></label>
+  <label>Disp <input type="range" min="0" max=".5" step=".01" value=".16" data-k="disp"><output></output></label>
+  <label>Frost <input type="range" min="0" max="20" step=".5" value=".5" data-k="frost"><output></output></label>
+  <label>Light <input type="range" min="-180" max="180" step="1" value="-135" data-k="lightAngle"><output></output></label>
+  <div id="eng"></div>
+</div>
+
+<script type="module">
+import LiquidGlass from '../dist/liquid-glass.mjs';
+import '../dist/liquid-glass-element.mjs';
+
+// Original procedural backdrop: color fields, stripes and type — edges for the glass to bend.
+const cv = document.getElementById('bg'), g = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const grad = g.createLinearGradient(0, 0, W, H);
+grad.addColorStop(0, '#1b2a6b'); grad.addColorStop(.45, '#a1307a'); grad.addColorStop(1, '#f08a3c');
+g.fillStyle = grad; g.fillRect(0, 0, W, H);
+for (const [x, y, r, c] of [[200, 160, 220, '#33d1ff'], [820, 120, 260, '#ffd23f'], [560, 520, 300, '#7cff8a'], [980, 560, 200, '#ff4f6d']]) {
+  const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, c + 'cc'); rg.addColorStop(1, c + '00');
+  g.fillStyle = rg; g.fillRect(0, 0, W, H);
+}
+g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2;
+for (let x = -H; x < W; x += 28) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + H, H); g.stroke(); }
+g.fillStyle = 'rgba(255,255,255,.92)'; g.font = '800 120px system-ui, sans-serif'; g.fillText('LIQUID', 60, 380); g.fillText('GLASS', 470, 470);
+g.font = '500 18px ui-monospace, monospace'; g.fillStyle = 'rgba(255,255,255,.7)';
+for (let i = 0; i < 9; i++) g.fillText('n₁ sin θ₁ = n₂ sin θ₂   ·   F(θ) = F₀ + (1 − F₀)(1 − cos θ)⁵', 40, 40 + i * 70);
+
+const lg = LiquidGlass.create({ background: cv, preset: 'default' });
+lg.add('#nav', { role: 'navbar' })
+  .add('.btn', { role: 'button' })
+  .add('#card', { role: 'card' })
+  .add('#orb', { draggable: { bounds: 'container', inertia: true }, profile: 1, bezel: 75, thickness: 90, noInvert: false, zoom: 1.2, frost: 0 })
+  .add('.merge div', { group: 1, mergeK: 22 });
+lg.tabbar('#tabs');
+document.getElementById('eng').textContent = 'engine: ' + lg.engine + ' · webgl2 ' + LiquidGlass.supports.webgl2 + ' · svg backdrop ' + LiquidGlass.supports.svgBackdrop;
+
+// Panel
+const panel = document.getElementById('panel');
+const sync = () => panel.querySelectorAll('input').forEach((i) => (i.nextElementSibling.textContent = (+i.value).toFixed(2).replace(/\.00$/, '')));
+panel.addEventListener('input', (e) => {
+  if (e.target.dataset.k) { lg.set({ [e.target.dataset.k]: +e.target.value }); if (e.target.dataset.k === 'ior') document.getElementById('iorv').textContent = (+e.target.value).toFixed(2); }
+  sync();
+});
+document.getElementById('preset').addEventListener('change', (e) => {
+  const P = Object.assign({}, LiquidGlass.defaults, LiquidGlass.presets[e.target.value]);
+  lg.set(P);
+  panel.querySelectorAll('input').forEach((i) => (i.value = P[i.dataset.k]));
+  sync();
+});
+sync();
+window.lg = lg;
+</script>
+</body>
+</html>
