@@ -1,4 +1,4 @@
-export type PresetName = 'auto' | 'default' | 'regular' | 'clear' | 'thick' | 'prism' | 'liquid' | 'subtle' | 'tinted' | 'crystal';
+export type PresetName = 'auto' | 'default' | 'regular' | 'clear' | 'thick' | 'prism' | 'liquid' | 'apple' | 'subtle' | 'tinted' | 'crystal';
 export type Role = 'auto' | 'button' | 'toggle' | 'badge' | 'navbar' | 'tabbar' | 'toolbar' | 'card' | 'panel' | 'sheet' | 'menu' | 'lens';
 
 export interface GlassParams {

@@ -5,136 +5,138 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Liquid Glass</title>
 <style>
-  :root { --sys: system-ui, -apple-system, "SF Pro Text", Roboto, "Segoe UI", sans-serif; }
+  :root { --sys: system-ui, -apple-system, "SF Pro Text", Roboto, "Segoe UI", sans-serif; --o: .5; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d14; color: #fff; font-family: var(--sys);
-    touch-action: manipulation; -webkit-font-smoothing: antialiased; }
-  #app { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); gap: 14px; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a4a9a; color: #fff; font-family: var(--sys); touch-action: none; -webkit-font-smoothing: antialiased; }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); gap: 12px; }
   canvas#bg { position: absolute; inset: 0; width: 100%; height: 100%; }
   #app > *:not(canvas) { position: relative; }
+  svg { display: block; }
 
-  /* header: HIG-style large title with two glass bar buttons */
-  .head { display: flex; align-items: center; justify-content: space-between; height: 50px; flex: none; }
-  .circle { width: 50px; height: 50px; border-radius: 999px; display: grid; place-items: center; color: var(--lg-fg, #fff); flex: none; }
-  .circle svg { width: 22px; height: 22px; }
-  .titlewrap { text-align: center; text-shadow: 0 1px 12px rgba(0,0,0,.35); }
-  .titlewrap b { display: block; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
-  .titlewrap small { font-size: 12px; opacity: .75; }
-  .large { flex: none; font-size: 34px; font-weight: 700; letter-spacing: -.02em; margin: 6px 4px 0; text-shadow: 0 2px 18px rgba(0,0,0,.35); }
+  .top { display: flex; justify-content: space-between; align-items: center; height: 34px; padding: 0 6px; flex: none; opacity: .95; }
+  .top svg { width: 22px; height: 22px; }
 
-  /* settings card */
-  .card { flex: none; border-radius: 30px; padding: 6px 20px; color: var(--lg-fg, #fff); }
-  .row { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 52px; gap: 4px 12px; }
-  .row + .row { border-top: .5px solid color-mix(in srgb, var(--lg-fg, #fff) 22%, transparent); }
-  .row .k { font-size: 16px; font-weight: 500; }
-  .row output { font-size: 15px; opacity: .7; font-variant-numeric: tabular-nums; }
-  .row.sl { grid-template-columns: 74px 1fr 40px; padding: 4px 0; }
-  .row.sl output { text-align: right; }
-  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: none; margin: 0; touch-action: pan-y; -webkit-user-select: auto; user-select: auto; }
-  input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--lg-fg, #fff) 28%, transparent); }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 20px; margin-top: -7px; border-radius: 10px; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.35), 0 0 0 .5px rgba(0,0,0,.08); }
-  .switch { width: 51px; height: 31px; border-radius: 999px; background: color-mix(in srgb, var(--lg-fg, #fff) 25%, transparent); position: relative; transition: background .2s; flex: none; }
-  .switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.3); transition: transform .22s cubic-bezier(.3,1.4,.5,1); }
-  .switch.on { background: #34c759; } .switch.on::after { transform: translateX(20px); }
+  /* Control-Center style grid */
+  .grid { flex: none; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 154px 66px 66px; gap: 12px; }
+  .tile { border-radius: 32px; padding: 12px; color: var(--lg-fg, #fff); }
+  .a { grid-column: 1; grid-row: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .b { grid-column: 2; grid-row: 1; padding: 14px 16px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .ic { border-radius: 999px; display: grid; place-items: center; background: rgba(255,255,255, calc(.10 + var(--o) * .22)); box-shadow: inset 0 0 0 .6px rgba(255,255,255,.35); }
+  .ic.on { background: #0a64ff; box-shadow: inset 0 1px 0 rgba(255,255,255,.4); }
+  .ic svg { width: 24px; height: 24px; }
+  .b b { font-size: 15px; font-weight: 600; } .b small { font-size: 13px; opacity: .7; margin-bottom: 8px; }
+  .b .tr { display: flex; justify-content: space-between; padding: 0 6px; } .b .tr svg { width: 26px; height: 26px; }
+  .c1, .c2 { border-radius: 999px; display: grid; place-items: center; color: var(--lg-fg, #fff); }
+  .c1 { grid-column: 1; grid-row: 2; width: 66px; } .c2 { grid-column: 1; grid-row: 2; width: 66px; justify-self: end; }
+  .c1 svg, .c2 svg { width: 28px; height: 28px; }
+  .focus { grid-column: 1; grid-row: 3; border-radius: 999px; display: flex; align-items: center; gap: 12px; padding: 0 16px 0 10px; font-size: 16px; font-weight: 600; color: var(--lg-fg, #fff); }
+  .focus .ic { width: 46px; height: 46px; flex: none; } .focus svg { width: 22px; height: 22px; }
+  .vs { position: relative; grid-row: 2 / span 2; border-radius: 34px; overflow: hidden; touch-action: none; }
+  .vs.s1 { grid-column: 2; width: calc(50% - 6px); } .vs.s2 { grid-column: 2; width: calc(50% - 6px); justify-self: end; }
+  .vs i { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: #fff; opacity: .94; }
+  .vs svg { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; width: 26px; height: 26px; }
 
-  /* transport */
-  .transport { flex: none; display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 4px; }
-  .transport .circle { width: 58px; height: 58px; } .transport .big { width: 76px; height: 76px; } .transport .big svg { width: 32px; height: 32px; }
+  /* the one setting: glass opacity (frost + veil) */
+  .opac { flex: none; margin-top: 6px; }
+  .opac .lab { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin: 0 6px 8px; text-shadow: 0 1px 8px rgba(0,0,0,.3); }
+  .track { position: relative; height: 56px; touch-action: none; }
+  .track .rail { position: absolute; left: 0; right: 0; top: 17px; height: 22px; border-radius: 999px; background: rgba(255,255,255,.35); overflow: hidden; }
+  .track .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: #0a84ff; }
+  .thumb { position: absolute; top: 4px; width: 78px; height: 48px; border-radius: 999px; }
 
-  .stage { flex: 1 1 0; min-height: 120px; position: relative; }
-  .orb { position: absolute; width: 132px; height: 132px; border-radius: 999px; left: calc(50% - 66px); top: calc(50% - 66px); touch-action: none; }
-  .hint { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-size: 12px; opacity: .8; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
-
-  .tabs { flex: none; align-self: center; height: 68px; border-radius: 999px; display: flex; padding: 6px; gap: 2px; color: var(--lg-fg, #fff); }
-  .tabs button { all: unset; width: 78px; display: grid; place-items: center; align-content: center; font-size: 10.5px; font-weight: 500; gap: 2px; }
+  .spacer { flex: 1 1 0; min-height: 0; }
+  .tabs { flex: none; height: 68px; border-radius: 999px; display: flex; padding: 6px; gap: 2px; color: var(--lg-fg, #fff); justify-content: space-between; }
+  .tabs button { all: unset; flex: 1; display: grid; place-items: center; align-content: center; font-size: 10.5px; font-weight: 500; gap: 2px; border-radius: 999px; }
   .tabs svg { width: 24px; height: 24px; }
-  .tabs .lg-selected { color: #0a84ff; }
-  #info { position: absolute; left: 0; right: 0; top: 2px; text-align: center; font: 10px ui-monospace, monospace; opacity: .45; pointer-events: none; }
+  .tabs .lg-selected { color: #ff375f; }
 </style>
 </head>
 <body>
 <div id="app">
   <canvas id="bg"></canvas>
-  <div class="head">
-    <div class="circle" id="bBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></div>
-    <div class="titlewrap"><b>Liquid Glass</b><small id="preset">Liquid</small></div>
-    <div class="circle" id="bMore"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></div>
-  </div>
-  <div class="large">Materials</div>
-
-  <div class="card" id="card">
-    <div class="row sl"><span class="k">Index</span><input id="ior" type="range" min="1" max="2.4" step=".01" value="1.5"><output id="iorv">1.50</output></div>
-    <div class="row sl"><span class="k">Depth</span><input id="thick" type="range" min="10" max="120" step="1" value="44"><output id="thickv">44</output></div>
-    <div class="row"><span class="k">Dispersion</span><div class="switch on" id="sw" role="switch" aria-checked="true"></div></div>
+  <div class="top">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
   </div>
 
-  <div class="transport">
-    <div class="circle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.4v14H6zM20 5v14L9.5 12z"/></svg></div>
-    <div class="circle big"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
-    <div class="circle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5h-2.4v14H18zM4 5v14l10.5-7z"/></svg></div>
+  <div class="grid">
+    <div class="tile a" id="tA">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="#fff"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div>
+      <div class="ic on"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19a10 10 0 0 1 0-14M19.1 5a10 10 0 0 1 0 14"/></svg></div>
+      <div class="ic on"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><path d="M2.5 9a14 14 0 0 1 19 0M5.7 12.5a9.5 9.5 0 0 1 12.6 0M8.9 16a5 5 0 0 1 6.2 0"/><circle cx="12" cy="19.3" r="1" fill="#fff"/></svg></div>
+      <div class="ic on"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4.5V2.5L17 7 7 17"/></svg></div>
+    </div>
+    <div class="tile b" id="tB"><b>Glass Sessions</b><small>Liquid Glass</small>
+      <div class="tr"><svg viewBox="0 0 24 24" fill="#fff"><path d="M11 6v12L2.5 12zM21.5 6v12L13 12z"/></svg><svg viewBox="0 0 24 24" fill="#fff"><path d="M6 4v16l14-8z"/></svg><svg viewBox="0 0 24 24" fill="#fff"><path d="M13 6v12l8.5-6zM2.5 6v12L11 12z"/></svg></div></div>
+    <div class="c1" id="c1"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M17 9a6 6 0 1 0 1 5"/><path d="M17.5 4.5V9H13"/><rect x="9.5" y="11" width="5" height="4" rx="1" fill="#fff" stroke="none"/></svg></div>
+    <div class="c2" id="c2"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0z"/></svg></div>
+    <div class="focus" id="fo"><div class="ic"><svg viewBox="0 0 24 24" fill="#fff"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></div>Focus</div>
+    <div class="vs s1" id="v1"><i></i><svg viewBox="0 0 24 24" fill="#ffb800"><circle cx="12" cy="12" r="4"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="#ffb800" stroke-width="2" stroke-linecap="round"/></svg></div>
+    <div class="vs s2" id="v2"><i></i><svg viewBox="0 0 24 24" fill="#0a84ff"><path d="M3 9.5v5h4l5 4v-13l-5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round"/></svg></div>
   </div>
 
-  <div class="stage" id="stage"><div class="orb" id="orb"></div><div class="hint">Drag the lens across the artwork</div></div>
+  <div class="opac">
+    <div class="lab"><span>Glass opacity</span><span id="ov">50%</span></div>
+    <div class="track" id="track"><div class="rail"><div class="fill" id="fill"></div></div><div class="thumb" id="thumb"></div></div>
+  </div>
 
+  <div class="spacer"></div>
   <div class="tabs" id="tabs">
-    <button data-p="liquid"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2l9 7.6h-2.6V20h-4.8v-6h-3.2v6H5.6v-9.2H3z"/></svg>Liquid</button>
-    <button data-p="clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="5"/></svg>Clear</button>
-    <button data-p="regular"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.2"/><path d="M20 20l-4.2-4.2"/></svg>Frosted</button>
-    <button data-p="prism"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 4l9 16H3z"/></svg>Prism</button>
+    <button><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2l9 7.6h-2.6V20h-4.8v-6h-3.2v6H5.6v-9.2H3z"/></svg>Home</button>
+    <button><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>New</button>
+    <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><path d="M8 16a5.7 5.7 0 0 1 0-8M16 8a5.7 5.7 0 0 1 0 8M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14"/></svg>Radio</button>
+    <button><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 8h12v13H6zM8 4h8v2H8z"/></svg>Library</button>
   </div>
-  <div id="info"></div>
 </div>
 <script src="lg/liquid-glass.js"></script>
 <script>
-/* Original artwork: soft colour mesh plus hard edges (rings, stripes, type) so refraction is visible.
-   Drawn once; the engine is told the backdrop is static, so nothing is re-uploaded per frame. */
+/* Original sky-blue wallpaper with soft cloud shapes, a big clock and app tiles, so the glass has
+   blur, colour and hard edges to work on. Drawn once; the engine treats it as static. */
 const cv = document.getElementById('bg'), g = cv.getContext('2d');
 const dpr = Math.min(window.devicePixelRatio || 1, 2);
 cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
 g.scale(dpr, dpr);
 const w = innerWidth, h = innerHeight;
-g.fillStyle = '#0b0d14'; g.fillRect(0, 0, w, h);
-const blob = (x, y, r, c, a) => { const R = r * Math.max(w, h * .6); const q = g.createRadialGradient(x * w, y * h, 0, x * w, y * h, R);
-  q.addColorStop(0, c + a); q.addColorStop(1, c + '00'); g.fillStyle = q; g.fillRect(0, 0, w, h); };
-blob(.15, .12, .9, '#3b5bff', 'ee'); blob(.95, .22, .8, '#c13fd6', 'dd'); blob(.1, .62, .8, '#00c2a8', 'cc');
-blob(.85, .72, .85, '#ff7a3c', 'dd'); blob(.5, .98, .7, '#ffd24a', 'bb'); blob(.55, .45, .6, '#6a3dff', '88');
-g.lineWidth = 1.5;
-for (let i = 1; i <= 9; i++) { g.strokeStyle = 'rgba(255,255,255,' + (0.30 - i * 0.025) + ')'; g.beginPath(); g.arc(w * .5, h * .74, i * w * .105, 0, 7); g.stroke(); }
-g.strokeStyle = 'rgba(255,255,255,.14)';
-for (let x = -h; x < w; x += 22) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + h, 0); g.stroke(); }
-g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.95)'; g.font = '800 ' + Math.round(w * .27) + 'px system-ui, sans-serif';
-g.fillText('GLASS', w / 2, h * .74 + w * .09);
-g.font = '700 ' + Math.round(w * .075) + 'px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,.8)';
-g.fillText('REFRACT · DISPERSE · REFLECT', w / 2, h * .74 - w * .17);
+const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#0b4f9f'); sky.addColorStop(.55, '#2a86d8'); sky.addColorStop(1, '#8cc8f2');
+g.fillStyle = sky; g.fillRect(0, 0, w, h);
+const blob = (x, y, r, c) => { const R = r * w, q = g.createRadialGradient(x * w, y * h, 0, x * w, y * h, R); q.addColorStop(0, c); q.addColorStop(1, c.slice(0, 7) + '00'); g.fillStyle = q; g.fillRect(0, 0, w, h); };
+blob(.2, .3, .7, '#cfe6ffcc'); blob(.85, .55, .6, '#b9a6f0aa'); blob(.3, .8, .7, '#ffe27acc'); blob(.9, .95, .5, '#ff9ec2bb'); blob(.55, .18, .5, '#ffffff66');
+g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '700 ' + Math.round(w * .5) + 'px system-ui, sans-serif';
+g.fillText('9:41', w / 2, h * .58);
+g.font = '600 ' + Math.round(w * .06) + 'px system-ui, sans-serif'; g.fillText('Thursday, December 10', w / 2, h * .13);
+const icons = ['#ff5a5f', '#ffb400', '#34c759', '#0a84ff', '#bf5af2', '#ff375f', '#64d2ff', '#ffd60a'];
+for (let i = 0; i < 8; i++) { const s = w * .17, x = w * .08 + (i % 4) * (w * .225), y = h * .66 + Math.floor(i / 4) * (s + 14);
+  g.fillStyle = icons[i]; g.beginPath(); g.roundRect(x, y, s, s, s * .27); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(x + s / 2, y + s / 2, s * .22, 0, 7); g.fill(); }
 
-const lg = LiquidGlass.create({ background: cv, liveBackground: false, preset: 'liquid', params: { maxDpr: 1.5 } });
-lg.add('.circle', { role: 'button' })
-  .add('#card', { role: 'card', frost: 4, veil: 0.08 })
-  .add('#orb', { draggable: { bounds: '#stage', inertia: true }, profile: 1, bezel: 66, thickness: 80, zoom: 1.25, frost: 0 });
-lg.tabbar('#tabs');
+const lg = LiquidGlass.create({ background: cv, liveBackground: false, preset: 'apple', params: { maxDpr: 1.5 } });
+const firm = { jelly: 0, pressScale: 0, tone: 'dark' };               // firm like Apple: no jelly stretch, no press zoom
+lg.add('#tA', firm).add('#tB', firm).add('#c1', firm).add('#c2', firm).add('#fo', firm)
+  .add('#v1', firm).add('#v2', firm).add('#thumb', Object.assign({ bezel: 20, thickness: 30 }, firm));
+lg.tabbar('#tabs', { firm: true });
 
 const $ = (id) => document.getElementById(id);
-$('info').textContent = lg.engine + ' · webgl2 ' + LiquidGlass.supports.webgl2;
-const ior = $('ior'), th = $('thick'), sw = $('sw');
-ior.addEventListener('input', () => { $('iorv').textContent = (+ior.value).toFixed(2); lg.set({ ior: +ior.value }); });
-th.addEventListener('input', () => { $('thickv').textContent = th.value; lg.set({ thickness: +th.value }); });
-let dispOn = true, dispVal = LiquidGlass.defaults.disp;
-sw.addEventListener('click', () => {
-  dispOn = !dispOn; sw.classList.toggle('on', dispOn); sw.setAttribute('aria-checked', dispOn);
-  lg.set({ disp: dispOn ? dispVal : 0 });
-});
-let current = 'liquid';
-function applyPreset(name) {
-  if (name === current) return; current = name;
-  const P = Object.assign({}, LiquidGlass.defaults, LiquidGlass.presets[name] || {});
-  dispVal = P.disp; if (!dispOn) P.disp = 0;
-  lg.set(P); ior.value = P.ior; $('iorv').textContent = (+P.ior).toFixed(2);
-  th.value = P.thickness; $('thickv').textContent = Math.round(P.thickness);
-  $('preset').textContent = name[0].toUpperCase() + name.slice(1);
+/* ---- the one setting ---- */
+function setOpacity(v) {
+  v = Math.max(0, Math.min(1, v));
+  lg.set({ frost: 1 + v * 17, veil: 0.02 + v * 0.34 });
+  document.documentElement.style.setProperty('--o', v.toFixed(3));
+  $('ov').textContent = Math.round(v * 100) + '%';
+  const tr = $('track').clientWidth, th = $('thumb').offsetWidth;
+  $('thumb').style.left = (v * (tr - th)) + 'px';
+  $('fill').style.width = (v * (tr - th) + th / 2) + 'px';
 }
-// the tab bar controller owns pointer handling; follow its selected class
-new MutationObserver(() => { const s = $('tabs').querySelector('.lg-selected'); if (s) applyPreset(s.dataset.p); })
-  .observe($('tabs'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+const drag = (el, cb) => {
+  const f = (e) => { const r = el.getBoundingClientRect(); cb((e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height); };
+  el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); f(e); el._d = true; });
+  el.addEventListener('pointermove', (e) => { if (el._d) f(e); });
+  const end = () => { el._d = false; }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+};
+drag($('track'), (x) => { const tr = $('track').clientWidth, th = $('thumb').offsetWidth; setOpacity((x * tr - th / 2) / (tr - th)); });
+drag($('v1'), (x, y) => { $('v1').querySelector('i').style.height = Math.max(8, Math.min(100, y * 100)) + '%'; });
+drag($('v2'), (x, y) => { $('v2').querySelector('i').style.height = Math.max(8, Math.min(100, y * 100)) + '%'; });
+setOpacity(0.5);
+addEventListener('resize', () => setOpacity(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--o'))));
 </script>
 </body>
 </html>

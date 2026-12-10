@@ -94,6 +94,7 @@ const LiquidGlass = (function () {
     regular: { frost: 9, veil: 0.32, sat: 1.45, disp: 0.04, dispN: 5, refr: 0.9, contact: 1.5, shadowA: 0.12 },   // Apple HIG Regular: blur + luminosity
     clear: { frost: 3, veil: 0.08, adapt: 0, bright: 1.06, sat: 1.15, disp: 0.1, dispN: 9 },                      // Apple HIG Clear: translucent, moderate blur
     thick: { frost: 12, veil: 0.14, sat: 1.5, thickness: 54, bezel: 36, refr: 1.25, disp: 0.06, shadowA: 0.28 },
+    apple: { frost: 7, veil: 0.14, sat: 1.5, bright: 1.03, ior: 1.45, thickness: 22, bezel: 16, refr: 1.0, disp: 0.05, dispN: 5, rimI: 1.0, rimW: 1.2, rimFar: 0.55, glareI: 0.3, glareR: 7, contact: 0.8, shadowA: 0.16, shadowR: 28, shadowY: 10, noInvert: true }, // firm iOS 26 look: thin lens at the rim, flat interior, vibrant blur; pair with jelly:0
     liquid: { frost: 1.2, veil: 0.02, sat: 1.3, disp: 0.22, dispN: 12, refr: 1.5, thickness: 50, bezel: 34, ior: 1.55, rimI: 0.95, glareI: 0.7, contact: 1.3, shadowA: 0.2 }, // iOS 26 look: near-clear, strong edge lensing, bright rim
     prism: { frost: 0, veil: 0.01, disp: 0.36, dispN: 16, refr: 1.6, thickness: 52, bezel: 34, ior: 1.6, glareI: 0.7 },
     subtle: { frost: 5, refr: 0.7, disp: 0.03, dispN: 3, rimI: 0.45, glareI: 0.4, shadowA: 0.14, contact: 0.6 },
@@ -452,9 +453,10 @@ const LiquidGlass = (function () {
       const sel = this.o.items;
       this.items = sel ? (typeof sel === 'string' ? Array.from(bar.querySelectorAll(sel)) : Array.from(sel)) : Array.from(bar.children);
       this.sel = clamp(this.o.selected || 0, 0, Math.max(0, this.items.length - 1));
-      this.x = new Spring(0, 0.3, 0.72);
-      this.lift = new Spring(0, 0.32, 0.6);
-      this.jelly = new Jelly(1.1);
+      this.firm = !!this.o.firm;                       // Fusion: Apple-firm motion (no overshoot, no jelly)
+      this.x = new Spring(0, 0.3, this.firm ? 1 : 0.72);
+      this.lift = new Spring(0, 0.32, this.firm ? 1 : 0.6);
+      this.jelly = new Jelly(this.firm ? 0 : 1.1);
       this.saved = { position: bar.style.position, isolation: bar.style.isolation, touchAction: bar.style.touchAction };
       if (getComputedStyle(bar).position === 'static') bar.style.position = 'relative';
       bar.style.isolation = 'isolate';

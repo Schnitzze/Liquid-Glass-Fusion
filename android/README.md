@@ -15,7 +15,7 @@ A native Kotlin app (`MainActivity`) that hosts the Fusion engine in a WebView. 
 
 ## Design
 
-The UI follows the structure of the Apple HIG (large title, glass bar buttons, grouped rows, switch, floating glass tab bar). It uses no Apple UI kit or SF Symbols files, because those are licensed for Apple-platform design mockups only; the icons are original SVGs.
+The UI reproduces the iOS 26 Control Center look: firm glass tiles with a thin lensing rim, a flat vibrant interior, no jelly and no press zoom (`preset: 'apple'`, `jelly: 0`, tab bar `firm: true`). There is exactly one setting, **Glass opacity**, a slider whose thumb is itself a glass capsule; it drives blur (`frost`) and the adaptive veil together. Icons are original SVGs; no Apple UI kit or SF Symbols files are used (they are licensed for Apple-platform mockups only).
 
 ## Get the APK without installing anything
 
