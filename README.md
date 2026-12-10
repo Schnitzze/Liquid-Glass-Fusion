@@ -42,7 +42,7 @@ No JS:
 <div class="lg">Regular</div> <div class="lg lg--clear">Clear</div>
 ```
 
-Presets: `auto` · `default` · `regular` · `clear` · `thick` · `prism` · `subtle` · `tinted` · `crystal`. The full parameter list is in [`src/index.d.ts`](src/index.d.ts), and the guidance on choosing values is in the [AI rules](LIQUID_GLASS_AI_RULES.md#3-choosing-parameters).
+Presets: `auto` · `default` · `regular` · `clear` · `thick` · `prism` · `liquid` · `subtle` · `tinted` · `crystal`. The full parameter list is in [`src/index.d.ts`](src/index.d.ts), and the guidance on choosing values is in the [AI rules](LIQUID_GLASS_AI_RULES.md#3-choosing-parameters).
 
 ## Rust core, WASM and other languages
 

@@ -94,6 +94,7 @@ const LiquidGlass = (function () {
     regular: { frost: 9, veil: 0.32, sat: 1.45, disp: 0.04, dispN: 5, refr: 0.9, contact: 1.5, shadowA: 0.12 },   // Apple HIG Regular: blur + luminosity
     clear: { frost: 3, veil: 0.08, adapt: 0, bright: 1.06, sat: 1.15, disp: 0.1, dispN: 9 },                      // Apple HIG Clear: translucent, moderate blur
     thick: { frost: 12, veil: 0.14, sat: 1.5, thickness: 54, bezel: 36, refr: 1.25, disp: 0.06, shadowA: 0.28 },
+    liquid: { frost: 1.2, veil: 0.02, sat: 1.3, disp: 0.22, dispN: 12, refr: 1.5, thickness: 50, bezel: 34, ior: 1.55, rimI: 0.95, glareI: 0.7, contact: 1.3, shadowA: 0.2 }, // iOS 26 look: near-clear, strong edge lensing, bright rim
     prism: { frost: 0, veil: 0.01, disp: 0.36, dispN: 16, refr: 1.6, thickness: 52, bezel: 34, ior: 1.6, glareI: 0.7 },
     subtle: { frost: 5, refr: 0.7, disp: 0.03, dispN: 3, rimI: 0.45, glareI: 0.4, shadowA: 0.14, contact: 0.6 },
     tinted: { frost: 5, tint: '#0a84ff', tintA: 0.3, veil: 0.04 },

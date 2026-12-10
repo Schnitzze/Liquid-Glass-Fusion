@@ -57,7 +57,7 @@
   <canvas id="bg"></canvas>
   <div class="head">
     <div class="circle" id="bBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></div>
-    <div class="titlewrap"><b>Liquid Glass</b><small id="preset">Regular</small></div>
+    <div class="titlewrap"><b>Liquid Glass</b><small id="preset">Liquid</small></div>
     <div class="circle" id="bMore"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></div>
   </div>
   <div class="large">Materials</div>
@@ -77,9 +77,9 @@
   <div class="stage" id="stage"><div class="orb" id="orb"></div><div class="hint">Drag the lens across the artwork</div></div>
 
   <div class="tabs" id="tabs">
-    <button data-p="regular"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2l9 7.6h-2.6V20h-4.8v-6h-3.2v6H5.6v-9.2H3z"/></svg>Regular</button>
+    <button data-p="liquid"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2l9 7.6h-2.6V20h-4.8v-6h-3.2v6H5.6v-9.2H3z"/></svg>Liquid</button>
     <button data-p="clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="5"/></svg>Clear</button>
-    <button data-p="thick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.2"/><path d="M20 20l-4.2-4.2"/></svg>Thick</button>
+    <button data-p="regular"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.2"/><path d="M20 20l-4.2-4.2"/></svg>Frosted</button>
     <button data-p="prism"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 4l9 16H3z"/></svg>Prism</button>
   </div>
   <div id="info"></div>
@@ -107,9 +107,9 @@ g.fillText('GLASS', w / 2, h * .74 + w * .09);
 g.font = '700 ' + Math.round(w * .075) + 'px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,.8)';
 g.fillText('REFRACT · DISPERSE · REFLECT', w / 2, h * .74 - w * .17);
 
-const lg = LiquidGlass.create({ background: cv, liveBackground: false, preset: 'regular', params: { maxDpr: 1.5 } });
+const lg = LiquidGlass.create({ background: cv, liveBackground: false, preset: 'liquid', params: { maxDpr: 1.5 } });
 lg.add('.circle', { role: 'button' })
-  .add('#card', { role: 'card' })
+  .add('#card', { role: 'card', frost: 4, veil: 0.08 })
   .add('#orb', { draggable: { bounds: '#stage', inertia: true }, profile: 1, bezel: 66, thickness: 80, zoom: 1.25, frost: 0 });
 lg.tabbar('#tabs');
 
@@ -123,7 +123,7 @@ sw.addEventListener('click', () => {
   dispOn = !dispOn; sw.classList.toggle('on', dispOn); sw.setAttribute('aria-checked', dispOn);
   lg.set({ disp: dispOn ? dispVal : 0 });
 });
-let current = 'regular';
+let current = 'liquid';
 function applyPreset(name) {
   if (name === current) return; current = name;
   const P = Object.assign({}, LiquidGlass.defaults, LiquidGlass.presets[name] || {});
