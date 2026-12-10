@@ -89,8 +89,14 @@ Elements with the same `group` merge with polynomial smooth-min over their SDFs,
 
 Always start from a preset, then override ≤ 3 params.
 
+**Opacity is one knob:** `lg.opacity(v)` / `params.opacity` (0 clear … 1 frosted) sets `frost` and `veil` together. Offer exactly this one control to users instead of exposing blur and veil separately.
+
+**Motion is firm by default** (no jelly, no press zoom, critically damped tab bar), like Apple. `motion: 'liquid'` in `create()` brings back the jelly. Do not add wobble to controls unless asked.
+
 | Preset | Use for | Key values |
 |---|---|---|
+| `default` / `apple` | **the firm iOS 26 look, use this unless told otherwise**: thin rim lens, flat vibrant interior | frost 7, veil .14, bezel 16, thickness 22, disp .05 |
+| `liquid` | softer, clearer, stronger edge lensing | frost 1.2, disp .22, refr 1.5 |
 | `regular` | bars, toolbars, sidebars, sheets over text/UI | frost 9, veil .32, disp .04 |
 | `clear` | over photos, video, maps; media controls | frost 3, veil .08, disp .10 |
 | `thick` | modals, large sheets | frost 12, thickness 54 |

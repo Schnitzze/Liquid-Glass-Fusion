@@ -80,7 +80,8 @@
 </div>
 
 <div class="panel" id="panel">
-  <select id="preset"><option>default</option><option>regular</option><option>clear</option><option>thick</option><option>prism</option><option>subtle</option><option>crystal</option></select>
+  <select id="preset"><option>default</option><option>apple</option><option>liquid</option><option>regular</option><option>clear</option><option>thick</option><option>prism</option><option>subtle</option><option>crystal</option></select>
+  <label>Opacity <input type="range" min="0" max="1" step=".01" value=".4" data-k="opacity"><output></output></label>
   <label>IOR <input type="range" min="1" max="2.4" step=".01" value="1.5" data-k="ior"><output></output></label>
   <label>Bezel <input type="range" min="4" max="70" step="1" value="30" data-k="bezel"><output></output></label>
   <label>Thick <input type="range" min="4" max="120" step="1" value="44" data-k="thickness"><output></output></label>
@@ -133,6 +134,7 @@ document.getElementById('preset').addEventListener('change', (e) => {
   sync();
 });
 sync();
+lg.opacity(0.4);
 window.lg = lg;
 </script>
 </body>

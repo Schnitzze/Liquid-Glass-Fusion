@@ -42,6 +42,8 @@ No JS:
 <div class="lg">Regular</div> <div class="lg lg--clear">Clear</div>
 ```
 
+**Look:** the default is the firm iOS 26 look (`default` = `apple`): a thin lensing rim, a flat vibrant interior, no jelly and no press zoom. Pass `motion: 'liquid'` for the springy jelly. **One setting** controls how opaque the glass is: `lg.opacity(0.4)` or `params: { opacity: 0.4 }` (0 clear … 1 frosted; it drives blur and veil together).
+
 Presets: `auto` · `default` · `regular` · `clear` · `thick` · `prism` · `liquid` · `apple` · `subtle` · `tinted` · `crystal`. The full parameter list is in [`src/index.d.ts`](src/index.d.ts), and the guidance on choosing values is in the [AI rules](LIQUID_GLASS_AI_RULES.md#3-choosing-parameters).
 
 ## Rust core, WASM and other languages

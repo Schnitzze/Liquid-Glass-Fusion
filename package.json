@@ -1,6 +1,6 @@
 {
   "name": "liquid-glass-fusion",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Physically based Liquid Glass for the web: Snell refraction, spectral dispersion, Fresnel, specular rim, liquid merging. WebGL2 + SVG backdrop + CSS tiers, web component and React bindings.",
   "type": "module",
   "main": "dist/liquid-glass.js",

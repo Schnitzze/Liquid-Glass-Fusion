@@ -12,6 +12,9 @@ export interface GlassParams {
   interactive: boolean; maxDpr: number;
 }
 
+/** `opacity` (0 clear … 1 frosted) is accepted by params/set() and sets frost + veil together. */
+export type ParamsInput = Partial<GlassParams> & { opacity?: number };
+
 export interface DragOptions {
   bounds?: 'container' | 'parent' | 'window' | string | Element | false;
   inertia?: boolean; snapBack?: boolean; axis?: 'x' | 'y' | null;
@@ -36,7 +39,10 @@ export interface CreateOptions {
   container?: string | HTMLElement;
   engine?: 'webgl' | 'dom';
   preset?: PresetName;
-  params?: Partial<GlassParams>;
+  params?: ParamsInput;
+  /** 'firm' (default): no jelly, no press zoom, critically damped tab bar. 'liquid': springy jelly. */
+  motion?: 'firm' | 'liquid';
+  liveBackground?: boolean; adaptiveQuality?: boolean;
   respectReducedTransparency?: boolean;
   respectContrast?: boolean;
 }
@@ -48,7 +54,8 @@ export interface LiquidGlassInstance {
   readonly params: GlassParams;
   add(target: string | Element | Iterable<Element>, options?: AddOptions): this;
   remove(target: string | Element | Iterable<Element>): this;
-  set(params: Partial<GlassParams>): this;
+  set(params: ParamsInput): this;
+  opacity(v: number): this;
   tabbar(target: string | Element, options?: Record<string, unknown>): TabBarController | null;
   moveTo(target: string | Element, x: number, y: number, animate?: boolean): this;
   destroy(): void;

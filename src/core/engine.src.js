@@ -51,6 +51,22 @@
     return out;
   };
 
+  /* Fusion: ONE setting for how opaque the glass looks. 0 = clear, 1 = heavily frosted.
+     It drives blur (frost) and the adaptive veil together, like the opacity control in Apple's own tools. */
+  const applyOpacity = (p) => {
+    if (p && p.opacity != null) {
+      const v = clamp(+p.opacity, 0, 1);
+      p = Object.assign({}, p, { frost: 1 + v * 17, veil: 0.02 + v * 0.34 });
+      delete p.opacity;
+    }
+    return p;
+  };
+  /* Fusion: default motion is firm (Apple-like: no jelly stretch, no press zoom). motion: 'liquid' restores the springy jelly. */
+  const firmDefaults = function (o) {
+    if (this.opts.motion === 'liquid') return;
+    if (o.jelly == null) o.jelly = 0;
+    if (o.pressScale == null) o.pressScale = 0;
+  };
   /* Fusion: when the user asks for reduced motion every spring settles instantly and jelly is off. */
   let REDUCED_MOTION = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   class Spring {
@@ -94,7 +110,7 @@
     maxDpr: 2,
   };
   const PRESETS = {
-    default: {},                                   // clear + prism (the look most people mean by Liquid Glass)
+    default: { frost: 7, veil: 0.14, sat: 1.5, bright: 1.03, ior: 1.45, thickness: 22, bezel: 16, refr: 1.0, disp: 0.05, dispN: 5, rimI: 1.0, rimW: 1.2, rimFar: 0.55, glareI: 0.3, glareR: 7, contact: 0.8, shadowA: 0.16, shadowR: 28, shadowY: 10, noInvert: true },   // = apple: the firm iOS 26 look is the library default
     regular: { frost: 9, veil: 0.32, sat: 1.45, disp: 0.04, dispN: 5, refr: 0.9, contact: 1.5, shadowA: 0.12 },   // Apple HIG Regular: blur + luminosity
     clear: { frost: 3, veil: 0.08, adapt: 0, bright: 1.06, sat: 1.15, disp: 0.1, dispN: 9 },                      // Apple HIG Clear: translucent, moderate blur
     thick: { frost: 12, veil: 0.14, sat: 1.5, thickness: 54, bezel: 36, refr: 1.25, disp: 0.06, shadowA: 0.28 },
@@ -579,7 +595,7 @@
     constructor(opts) {
       this.kind = 'webgl';
       this.opts = opts;
-      this.P = Object.assign({}, DEFAULTS, PRESETS[opts.preset] || {}, cleanParams(opts.params || {}, 'params'));
+      this.P = Object.assign({}, DEFAULTS, PRESETS[opts.preset] || {}, cleanParams(applyOpacity(opts.params || {}), 'params'));
       this.auto = opts.preset === 'auto';
       this.items = [];
       this.groupSeq = 100;
@@ -855,6 +871,7 @@
         exposeVars(el, Object.assign({}, this.P, o));
         el.classList.add('lg-glass');
         if ((this.P.interactive && it.o.interactive !== false) || it.o.draggable) {
+          this._firmDefaults(it.o);
           it.motion = new Motion(el, it.o, { glow: (e, on) => this.glow(e, on, 0), boundsEl: this.container });
         }
         this.items.push(it);
@@ -892,14 +909,15 @@
       if (!this.items.some((i) => i.el === bar)) this.add(bar, Object.assign({ role: 'tabbar', interactive: false }, (o && o.glass) || {}));
       const it = this.items.find((i) => i.el === bar);
       if (it && it.motion) { it.motion.destroy(); it.motion = null; }
-      const tb = new TabBar(bar, o, this);
+      const tb = new TabBar(bar, this.opts.motion === 'liquid' ? o : Object.assign({ firm: true }, o), this);
       tb.item = it;
       this.tabbars.push(tb);
       return tb;
     }
     item(el) { const e = $(el); return this.items.find((i) => i.el === e); }
+    _firmDefaults(o) { firmDefaults.call(this, o); }
     set(params) {
-      Object.assign(this.P, cleanParams(params || {}, 'params'));
+      Object.assign(this.P, cleanParams(applyOpacity(params || {}), 'params'));
       this.spec = spectral(this.P);
       this._dirtySize = true;
     }
@@ -1306,7 +1324,7 @@
     constructor(opts) {
       this.kind = isChromium ? 'dom' : 'dom-fallback';
       this.opts = opts;
-      this.P = Object.assign({}, DEFAULTS, PRESETS[opts.preset] || {}, cleanParams(opts.params || {}, 'params'));
+      this.P = Object.assign({}, DEFAULTS, PRESETS[opts.preset] || {}, cleanParams(applyOpacity(opts.params || {}), 'params'));
       this.items = [];
       if (!svgHost) {
         svgHost = svgEl('svg', { width: '0', height: '0', 'aria-hidden': 'true', style: 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none' });
@@ -1336,6 +1354,7 @@
         const it = { el, o: Object.assign({}, o), id: 'lg-f' + ++filterSeq, saved: { backdropFilter: el.style.backdropFilter, webkitBackdropFilter: el.style.webkitBackdropFilter, background: el.style.background, boxShadow: el.style.boxShadow, transition: el.style.transition, transform: el.style.transform } };
         el.classList.add('lg-glass');
         if ((this.P.interactive && it.o.interactive !== false) || it.o.draggable) {
+          this._firmDefaults(it.o);
           it.motion = new Motion(el, it.o, { boundsEl: el.offsetParent || el.parentElement });
         }
         this.items.push(it);
@@ -1428,7 +1447,8 @@
       el.style.backdropFilter = `url(#${it.id})`;
       el.style.webkitBackdropFilter = `url(#${it.id})`;
     }
-    set(params) { Object.assign(this.P, cleanParams(params || {}, 'params')); this.items.forEach((it) => this._apply(it)); }
+    _firmDefaults(o) { firmDefaults.call(this, o); }
+    set(params) { Object.assign(this.P, cleanParams(applyOpacity(params || {}), 'params')); this.items.forEach((it) => this._apply(it)); }
     item(el) { const e = $(el); return this.items.find((i) => i.el === e); }
     tabbar(target, o) {
       const bar = $(target);
@@ -1443,7 +1463,7 @@
       if (!this.items.some((i) => i.el === bar)) this.add(bar, Object.assign({ role: 'tabbar', interactive: false }, (o && o.glass) || {}));
       const it = this.items.find((i) => i.el === bar);
       if (it && it.motion) { it.motion.destroy(); it.motion = null; }
-      const tb = new TabBar(bar, o, this);
+      const tb = new TabBar(bar, this.opts.motion === 'liquid' ? o : Object.assign({ firm: true }, o), this);
       // the droplet: a glass element above the items, so it magnifies the icons beneath it
       const drop = (tb.drop = document.createElement('div'));
       drop.className = 'lg-tab-drop';
@@ -1525,6 +1545,7 @@
       add(t, o) { engine.add(t, o); return api; },
       remove(t) { engine.remove(t); return api; },
       set(p) { engine.set(p); return api; },
+      opacity(v) { engine.set({ opacity: v }); return api; },
       /** Animated tab bar: resting pill + liquid droplet on press & slide. Returns a controller with select(i). */
       tabbar(t, o) { return engine.tabbar(t, o); },
       /** Programmatically move a draggable element (offset from its layout position, CSS px). */
@@ -1568,7 +1589,7 @@
   };
 
   return {
-    version: '2.0.0',
+    version: '2.1.0',
     upstreamVersion: '1.2.0',
     create,
     recommend,
