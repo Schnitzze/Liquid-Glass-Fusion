@@ -5,100 +5,136 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Liquid Glass</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f14; color: #fff;
-    font-family: system-ui, Roboto, sans-serif; touch-action: manipulation; }
-  #app { position: fixed; inset: 0; }
+  :root { --sys: system-ui, -apple-system, "SF Pro Text", Roboto, "Segoe UI", sans-serif; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d14; color: #fff; font-family: var(--sys);
+    touch-action: manipulation; -webkit-font-smoothing: antialiased; }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); gap: 14px; }
   canvas#bg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .nav { position: absolute; left: 16px; right: 16px; top: 14px; height: 56px; border-radius: 999px; display: flex;
-    align-items: center; justify-content: space-between; padding: 0 22px; font-weight: 700; font-size: 18px; color: var(--lg-fg, #fff); }
-  .nav small { font-weight: 500; opacity: .75; font-size: 13px; }
-  .card { position: absolute; left: 16px; right: 16px; top: 92px; height: 176px; border-radius: 32px; padding: 20px 22px; color: var(--lg-fg, #fff); }
-  .card .t { font-size: 13px; opacity: .8; letter-spacing: .04em; text-transform: uppercase; }
-  .card b { display: block; font-size: 44px; margin: 2px 0 8px; font-variant-numeric: tabular-nums; }
-  .card input[type=range] { width: 100%; accent-color: #0a84ff; user-select: auto; touch-action: pan-y; }
-  .btns { position: absolute; left: 16px; top: 290px; display: flex; gap: 14px; }
-  .btn { width: 62px; height: 62px; border-radius: 999px; display: grid; place-items: center; color: var(--lg-fg, #fff); }
-  .btn svg { width: 26px; height: 26px; }
-  .orb { position: absolute; left: calc(50% - 80px); top: 400px; width: 160px; height: 160px; border-radius: 999px; touch-action: none; }
-  .hint { position: absolute; left: 0; right: 0; top: 568px; text-align: center; font-size: 13px; opacity: .85; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
-  .merge { position: absolute; right: 22px; top: 292px; display: flex; gap: 4px; }
-  .merge div { width: 52px; height: 52px; border-radius: 999px; }
-  .tabs { position: absolute; left: 50%; bottom: 22px; translate: -50% 0; height: 68px; border-radius: 999px; display: flex; padding: 6px; gap: 2px; color: var(--lg-fg, #fff); }
-  .tabs button { all: unset; width: 80px; display: grid; place-items: center; align-content: center; font-size: 11px; gap: 2px; }
-  .tabs svg { width: 22px; height: 22px; }
+  #app > *:not(canvas) { position: relative; }
+
+  /* header: HIG-style large title with two glass bar buttons */
+  .head { display: flex; align-items: center; justify-content: space-between; height: 50px; flex: none; }
+  .circle { width: 50px; height: 50px; border-radius: 999px; display: grid; place-items: center; color: var(--lg-fg, #fff); flex: none; }
+  .circle svg { width: 22px; height: 22px; }
+  .titlewrap { text-align: center; text-shadow: 0 1px 12px rgba(0,0,0,.35); }
+  .titlewrap b { display: block; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+  .titlewrap small { font-size: 12px; opacity: .75; }
+  .large { flex: none; font-size: 34px; font-weight: 700; letter-spacing: -.02em; margin: 6px 4px 0; text-shadow: 0 2px 18px rgba(0,0,0,.35); }
+
+  /* settings card */
+  .card { flex: none; border-radius: 30px; padding: 6px 20px; color: var(--lg-fg, #fff); }
+  .row { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 52px; gap: 4px 12px; }
+  .row + .row { border-top: .5px solid color-mix(in srgb, var(--lg-fg, #fff) 22%, transparent); }
+  .row .k { font-size: 16px; font-weight: 500; }
+  .row output { font-size: 15px; opacity: .7; font-variant-numeric: tabular-nums; }
+  .row.sl { grid-template-columns: 74px 1fr 40px; padding: 4px 0; }
+  .row.sl output { text-align: right; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: none; margin: 0; touch-action: pan-y; -webkit-user-select: auto; user-select: auto; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--lg-fg, #fff) 28%, transparent); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 20px; margin-top: -7px; border-radius: 10px; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.35), 0 0 0 .5px rgba(0,0,0,.08); }
+  .switch { width: 51px; height: 31px; border-radius: 999px; background: color-mix(in srgb, var(--lg-fg, #fff) 25%, transparent); position: relative; transition: background .2s; flex: none; }
+  .switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.3); transition: transform .22s cubic-bezier(.3,1.4,.5,1); }
+  .switch.on { background: #34c759; } .switch.on::after { transform: translateX(20px); }
+
+  /* transport */
+  .transport { flex: none; display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 4px; }
+  .transport .circle { width: 58px; height: 58px; } .transport .big { width: 76px; height: 76px; } .transport .big svg { width: 32px; height: 32px; }
+
+  .stage { flex: 1 1 0; min-height: 120px; position: relative; }
+  .orb { position: absolute; width: 132px; height: 132px; border-radius: 999px; left: calc(50% - 66px); top: calc(50% - 66px); touch-action: none; }
+  .hint { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-size: 12px; opacity: .8; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+
+  .tabs { flex: none; align-self: center; height: 68px; border-radius: 999px; display: flex; padding: 6px; gap: 2px; color: var(--lg-fg, #fff); }
+  .tabs button { all: unset; width: 78px; display: grid; place-items: center; align-content: center; font-size: 10.5px; font-weight: 500; gap: 2px; }
+  .tabs svg { width: 24px; height: 24px; }
   .tabs .lg-selected { color: #0a84ff; }
-  #info { position: absolute; left: 0; right: 0; bottom: 100px; text-align: center; font: 11px ui-monospace, monospace; opacity: .6; }
+  #info { position: absolute; left: 0; right: 0; top: 2px; text-align: center; font: 10px ui-monospace, monospace; opacity: .45; pointer-events: none; }
 </style>
 </head>
 <body>
 <div id="app">
   <canvas id="bg"></canvas>
-  <div class="nav" id="nav"><span>Liquid Glass</span><small id="preset">regular</small></div>
+  <div class="head">
+    <div class="circle" id="bBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></div>
+    <div class="titlewrap"><b>Liquid Glass</b><small id="preset">Regular</small></div>
+    <div class="circle" id="bMore"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></div>
+  </div>
+  <div class="large">Materials</div>
+
   <div class="card" id="card">
-    <div class="t">Refraction index</div><b id="iorv">1.50</b>
-    <input id="ior" type="range" min="1" max="2.4" step=".01" value="1.5">
+    <div class="row sl"><span class="k">Index</span><input id="ior" type="range" min="1" max="2.4" step=".01" value="1.5"><output id="iorv">1.50</output></div>
+    <div class="row sl"><span class="k">Depth</span><input id="thick" type="range" min="10" max="120" step="1" value="44"><output id="thickv">44</output></div>
+    <div class="row"><span class="k">Dispersion</span><div class="switch on" id="sw" role="switch" aria-checked="true"></div></div>
   </div>
-  <div class="btns">
-    <div class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></div>
-    <div class="btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
-    <div class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+
+  <div class="transport">
+    <div class="circle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.4v14H6zM20 5v14L9.5 12z"/></svg></div>
+    <div class="circle big"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+    <div class="circle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5h-2.4v14H18zM4 5v14l10.5-7z"/></svg></div>
   </div>
-  <div class="merge"><div></div><div></div><div></div></div>
-  <div class="orb" id="orb"></div>
-  <div class="hint">Drag the lens over the text</div>
-  <div id="info"></div>
+
+  <div class="stage" id="stage"><div class="orb" id="orb"></div><div class="hint">Drag the lens across the artwork</div></div>
+
   <div class="tabs" id="tabs">
-    <button data-p="regular"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>Regular</button>
-    <button data-p="clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="4"/></svg>Clear</button>
-    <button data-p="thick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg>Thick</button>
-    <button data-p="prism"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4l9 16H3z"/></svg>Prism</button>
+    <button data-p="regular"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2l9 7.6h-2.6V20h-4.8v-6h-3.2v6H5.6v-9.2H3z"/></svg>Regular</button>
+    <button data-p="clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="5"/></svg>Clear</button>
+    <button data-p="thick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.2"/><path d="M20 20l-4.2-4.2"/></svg>Thick</button>
+    <button data-p="prism"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 4l9 16H3z"/></svg>Prism</button>
   </div>
+  <div id="info"></div>
 </div>
 <script src="lg/liquid-glass.js"></script>
 <script>
-// Procedural backdrop with edges and type for the glass to bend (original artwork).
+/* Original artwork: soft colour mesh plus hard edges (rings, stripes, type) so refraction is visible.
+   Drawn once; the engine is told the backdrop is static, so nothing is re-uploaded per frame. */
 const cv = document.getElementById('bg'), g = cv.getContext('2d');
 const dpr = Math.min(window.devicePixelRatio || 1, 2);
-const W = cv.width = Math.round(innerWidth * dpr), H = cv.height = Math.round(innerHeight * dpr);
+cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
 g.scale(dpr, dpr);
 const w = innerWidth, h = innerHeight;
-const grad = g.createLinearGradient(0, 0, w, h);
-grad.addColorStop(0, '#1b2a6b'); grad.addColorStop(.5, '#a1307a'); grad.addColorStop(1, '#f08a3c');
-g.fillStyle = grad; g.fillRect(0, 0, w, h);
-for (const [x, y, r, c] of [[.2, .2, .55, '#33d1ff'], [.85, .35, .6, '#ffd23f'], [.4, .75, .7, '#7cff8a'], [.9, .9, .5, '#ff4f6d']]) {
-  const R = r * w, rg = g.createRadialGradient(x * w, y * h, 0, x * w, y * h, R);
-  rg.addColorStop(0, c + 'cc'); rg.addColorStop(1, c + '00'); g.fillStyle = rg; g.fillRect(0, 0, w, h);
-}
-g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2;
-for (let x = -h; x < w; x += 26) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + h, h); g.stroke(); }
-g.fillStyle = 'rgba(255,255,255,.92)'; g.font = '800 ' + Math.round(w * .24) + 'px system-ui, sans-serif';
-g.fillText('LIQUID', w * .06, h * .52); g.fillText('GLASS', w * .22, h * .52 + w * .26);
-g.font = '500 13px ui-monospace, monospace'; g.fillStyle = 'rgba(255,255,255,.7)';
-for (let i = 0; i < Math.ceil(h / 34); i++) g.fillText('n1 sin t1 = n2 sin t2  ·  F = F0 + (1-F0)(1-cos t)^5', 14, 20 + i * 34);
+g.fillStyle = '#0b0d14'; g.fillRect(0, 0, w, h);
+const blob = (x, y, r, c, a) => { const R = r * Math.max(w, h * .6); const q = g.createRadialGradient(x * w, y * h, 0, x * w, y * h, R);
+  q.addColorStop(0, c + a); q.addColorStop(1, c + '00'); g.fillStyle = q; g.fillRect(0, 0, w, h); };
+blob(.15, .12, .9, '#3b5bff', 'ee'); blob(.95, .22, .8, '#c13fd6', 'dd'); blob(.1, .62, .8, '#00c2a8', 'cc');
+blob(.85, .72, .85, '#ff7a3c', 'dd'); blob(.5, .98, .7, '#ffd24a', 'bb'); blob(.55, .45, .6, '#6a3dff', '88');
+g.lineWidth = 1.5;
+for (let i = 1; i <= 9; i++) { g.strokeStyle = 'rgba(255,255,255,' + (0.30 - i * 0.025) + ')'; g.beginPath(); g.arc(w * .5, h * .74, i * w * .105, 0, 7); g.stroke(); }
+g.strokeStyle = 'rgba(255,255,255,.14)';
+for (let x = -h; x < w; x += 22) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + h, 0); g.stroke(); }
+g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.95)'; g.font = '800 ' + Math.round(w * .27) + 'px system-ui, sans-serif';
+g.fillText('GLASS', w / 2, h * .74 + w * .09);
+g.font = '700 ' + Math.round(w * .075) + 'px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,.8)';
+g.fillText('REFRACT · DISPERSE · REFLECT', w / 2, h * .74 - w * .17);
 
-const lg = LiquidGlass.create({ background: cv, preset: 'regular' });
-lg.add('#nav', { role: 'navbar' })
+const lg = LiquidGlass.create({ background: cv, liveBackground: false, preset: 'regular', params: { maxDpr: 1.5 } });
+lg.add('.circle', { role: 'button' })
   .add('#card', { role: 'card' })
-  .add('.btn', { role: 'button' })
-  .add('#orb', { draggable: { bounds: 'container', inertia: true }, profile: 1, bezel: 75, thickness: 90, zoom: 1.2, frost: 0 })
-  .add('.merge div', { group: 1, mergeK: 18 });
+  .add('#orb', { draggable: { bounds: '#stage', inertia: true }, profile: 1, bezel: 66, thickness: 80, zoom: 1.25, frost: 0 });
 lg.tabbar('#tabs');
 
-document.getElementById('info').textContent = 'engine: ' + lg.engine + ' · webgl2 ' + LiquidGlass.supports.webgl2;
-const ior = document.getElementById('ior'), iorv = document.getElementById('iorv');
-ior.addEventListener('input', () => { iorv.textContent = (+ior.value).toFixed(2); lg.set({ ior: +ior.value }); });
-const tabs = document.getElementById('tabs');
+const $ = (id) => document.getElementById(id);
+$('info').textContent = lg.engine + ' · webgl2 ' + LiquidGlass.supports.webgl2;
+const ior = $('ior'), th = $('thick'), sw = $('sw');
+ior.addEventListener('input', () => { $('iorv').textContent = (+ior.value).toFixed(2); lg.set({ ior: +ior.value }); });
+th.addEventListener('input', () => { $('thickv').textContent = th.value; lg.set({ thickness: +th.value }); });
+let dispOn = true, dispVal = LiquidGlass.defaults.disp;
+sw.addEventListener('click', () => {
+  dispOn = !dispOn; sw.classList.toggle('on', dispOn); sw.setAttribute('aria-checked', dispOn);
+  lg.set({ disp: dispOn ? dispVal : 0 });
+});
 let current = 'regular';
 function applyPreset(name) {
   if (name === current) return; current = name;
   const P = Object.assign({}, LiquidGlass.defaults, LiquidGlass.presets[name] || {});
-  lg.set(P); ior.value = P.ior; iorv.textContent = (+P.ior).toFixed(2);
-  document.getElementById('preset').textContent = name;
+  dispVal = P.disp; if (!dispOn) P.disp = 0;
+  lg.set(P); ior.value = P.ior; $('iorv').textContent = (+P.ior).toFixed(2);
+  th.value = P.thickness; $('thickv').textContent = Math.round(P.thickness);
+  $('preset').textContent = name[0].toUpperCase() + name.slice(1);
 }
-// The tab bar controller owns pointer handling, so follow its selected-state class instead of raw clicks.
-new MutationObserver(() => { const s = tabs.querySelector('.lg-selected'); if (s) applyPreset(s.dataset.p); })
-  .observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'] });
+// the tab bar controller owns pointer handling; follow its selected class
+new MutationObserver(() => { const s = $('tabs').querySelector('.lg-selected'); if (s) applyPreset(s.dataset.p); })
+  .observe($('tabs'), { subtree: true, attributes: true, attributeFilter: ['class'] });
 </script>
 </body>
 </html>

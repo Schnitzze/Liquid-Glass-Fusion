@@ -7,6 +7,16 @@ A native Kotlin app (`MainActivity`) that hosts the Fusion engine in a WebView. 
 - Assets are served through `WebViewAssetLoader` from `https://appassets.androidplatform.net`; the app needs no permissions.
 - minSdk 26 (Android 8), targetSdk 35.
 
+## Performance
+
+- The backdrop is drawn once and declared static (`liveBackground: false`), so it is not re-uploaded every frame.
+- The engine now draws **only when something changed** (idle = zero GPU work) and, while glass moves over a static backdrop, reuses the blurred scene and renders a single pass per frame.
+- Render resolution is capped at 1.5x and drops automatically (down to 55 %) if frames take longer than ~24 ms.
+
+## Design
+
+The UI follows the structure of the Apple HIG (large title, glass bar buttons, grouped rows, switch, floating glass tab bar). It uses no Apple UI kit or SF Symbols files, because those are licensed for Apple-platform design mockups only; the icons are original SVGs.
+
 ## Get the APK without installing anything
 
 1. Open the repo on GitHub → **Actions** → **android-apk** → latest run (or **Run workflow**).

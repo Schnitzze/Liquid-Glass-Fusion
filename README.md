@@ -59,6 +59,10 @@ Presets: `auto` · `default` · `regular` · `clear` · `thick` · `prism` · `s
 
 Not included: a native `wgpu`/WGSL port of the glass shader. The per-pixel shader is still GLSL (WebGL2) only.
 
+## Performance (WebGL2 engine)
+
+Idle frames cost nothing: the engine hashes the shapes, parameters and backdrop and skips all GL work when nothing changed. With a static backdrop (`liveBackground: false` for a canvas) the scene and blur pyramid are cached and moving glass costs one shader pass per frame. Render resolution adapts down to 55 % of the DPR cap on slow GPUs (`adaptiveQuality: false` turns it off). Video and live canvases still redraw every frame.
+
 ## Android example app
 
 `android/` holds a Kotlin app that runs the engine in a WebView. GitHub Actions builds the APK (workflow **android-apk**), see [`android/README.md`](android/README.md).

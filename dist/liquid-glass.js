@@ -681,6 +681,7 @@
       this._init();                                   // programs, VAO, placeholder texture, uniform arrays
       if (this.bg) this._upload(this.bg.src);         // a static background is not re-uploaded by render()
       this._dirtySize = true;                         // _resize() reallocates sceneT/A/pyramid at cw/ch = 0
+      this._sceneDirty = true; this._sig = null;
       this._last = performance.now();                 // no dt spike from the frames spent without a context
     }
     _tex() {
@@ -708,6 +709,7 @@
     }
     _upload(src) {
       if (this._destroyed || this._ctxLost) return;
+      this._sceneDirty = true;                        // Fusion perf: scene + blur pyramid depend on the texture
       const gl = this.gl;
       gl.bindTexture(gl.TEXTURE_2D, this.texBg);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -813,11 +815,12 @@
       const top = hr.top - cr.top + this.container.scrollTop - this.container.clientTop;
       this.cssW = Math.max(1, hr.width);
       this.cssH = Math.max(1, hr.height);
-      const dpr = Math.min(window.devicePixelRatio || 1, this.P.maxDpr > 0 ? this.P.maxDpr : DEFAULTS.maxDpr);
+      const dpr = Math.min(window.devicePixelRatio || 1, this.P.maxDpr > 0 ? this.P.maxDpr : DEFAULTS.maxDpr) * (this._qs || 1);
       const cw = Math.max(1, Math.round(this.cssW * dpr)), ch = Math.max(1, Math.round(this.cssH * dpr));
       Object.assign(this.canvas.style, { left: left + 'px', top: top + 'px', width: this.cssW + 'px', height: this.cssH + 'px' });
       if (cw === this.cw && ch === this.ch) return;
       this.cw = cw; this.ch = ch; this.px = cw / this.cssW;
+      this._sceneDirty = true; this._sig = null;
       this.canvas.width = cw; this.canvas.height = ch;
       const free = (t) => { if (t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fbo); } };
       free(this.sceneT); free(this.A); this.lv.forEach(free);
@@ -925,14 +928,31 @@
       this._raf = requestAnimationFrame(this._loop);
       const dt = Math.min(0.05, Math.max(0.001, (now - this._last) / 1000));
       this._last = now;
-      if (this._ctxLost || !this.visible || document.hidden) return;
-      try { this.render(dt); this._errs = 0; }
+      if (this._ctxLost || !this.visible || document.hidden) { this._drew = false; return; }
+      try { this._drew = false; this.render(dt); this._errs = 0; this._adaptQuality(now); }
       catch (e) {
         // One bad frame must not silently kill the renderer forever (the old code cancelled the
         // loop and stopped repainting for the rest of the page's life); stop only if it keeps failing.
         this._errs = (this._errs || 0) + 1;
         if (this._errs <= 3) console.error('[liquid-glass] render failed (' + this._errs + '/3):', e);
         if (this._errs >= 3) { cancelAnimationFrame(this._raf); this._raf = 0; }
+      }
+    }
+
+    /* Fusion perf: keep animation smooth on weak GPUs by lowering the render resolution
+       (down to 55 % of the DPR cap) when frames that really drew take longer than ~24 ms. */
+    _adaptQuality(now) {
+      if (this.opts.adaptiveQuality === false) return;
+      if (!this._drew) { this._lastDraw = 0; return; }
+      const prev = this._lastDraw; this._lastDraw = now;
+      if (!prev) return;
+      const ft = now - prev;
+      if (ft > 250) return;                           // a pause, not a slow frame
+      this._ema = this._ema ? this._ema * 0.9 + ft * 0.1 : ft;
+      this._emaN = (this._emaN || 0) + 1;
+      if (this._emaN >= 24 && this._ema > 24 && (this._qs || 1) > 0.56) {
+        this._qs = Math.max(0.55, (this._qs || 1) * 0.84);
+        this._ema = 0; this._emaN = 0; this._dirtySize = true;
       }
     }
 
@@ -1015,8 +1035,24 @@
           tint: [1, 1, 1, 0], frost: 0, adapt, zoom: 1 + 0.12 * clamp(g.lift, 0, 1.2), veil: 0.3, rim: 1, bezel: 0, thick: 1, refr: 1, sh: 0.6 });
       });
 
+      // ---- Fusion perf: draw only when something changed ----
+      // The canvas is opaque and keeps its last frame, so an unchanged frame needs no GL work at all.
+      // While shapes move over a static backdrop, scene + blur pyramid (passes 1-2) are reused.
+      const q3 = (v) => Math.round(v * 1000);
+      const mr = this._mr;
+      const mrKey = q3(mr.x) + '|' + q3(mr.y) + '|' + q3(mr.w) + '|' + q3(mr.h);
+      if (mrKey !== this._mrKey) { this._mrKey = mrKey; this._sceneDirty = true; }
+      const sigOf = (a) => { let t = ''; for (const o of a) t += q3(o.x) + ',' + q3(o.y) + ',' + q3(o.w) + ',' + q3(o.h) + ',' + q3(o.r) + ',' + o.g + ',' + q3(o.sa || 0) + ',' + q3(o.s || 0) + ',' + q3(o.frost) + ',' + q3(o.adapt) + ',' + q3(o.zoom) + ',' + q3(o.veil) + ',' + q3(o.rim) + ',' + q3(o.bezel) + ',' + q3(o.thick) + ',' + q3(o.refr) + ',' + q3(o.sh) + ',' + q3(o.op == null ? 1 : o.op) + ',' + o.tint.map(q3).join(',') + ';'; return t; };
+      const sig = sigOf(shapes) + '#' + sigOf(top) + '#' + JSON.stringify(P) + '#' + this.cw + 'x' + this.ch + '#' +
+        q3(this.glow0.sx) + ',' + q3(this.glow0.sy) + ',' + q3(this.glow0.a.v) + ',' + q3(this.glow1.sx) + ',' + q3(this.glow1.sy) + ',' + q3(this.glow1.a.v);
+      const live = !!(this.bg && this.bg.live);
+      if (!live && !this._sceneDirty && sig === this._sig) return;
+      this._sig = sig; this._drew = true;
+      const needScene = live || this._sceneDirty;
+      this._sceneDirty = false;
       // ---- 1. scene ----
       let u = this.pScene.u;
+      if (needScene) {
       gl.useProgram(this.pScene.p);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneT.fbo);
       gl.viewport(0, 0, this.cw, this.ch);
@@ -1026,8 +1062,10 @@
       gl.uniform1i(u.u_mode, 2);
       gl.uniform4f(u.u_img, this._mr.x * k, this._mr.y * k, this._mr.w * k, this._mr.h * k);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
       // ---- 2. pyramid ----
       u = this.pDown.u;
+      if (needScene) {
       gl.useProgram(this.pDown.p);
       gl.uniform1i(u.u_src, 0);
       for (let i = 1; i <= 6; i++) {
@@ -1038,6 +1076,7 @@
         gl.uniform2f(u.u_texel, 1 / src.w, 1 / src.h);
         gl.uniform2f(u.u_dst, dst.w, dst.h);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
       }
       // ---- 3. glass → screen ----
       u = this.pGlass.u;
