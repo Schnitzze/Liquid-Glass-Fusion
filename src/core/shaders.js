@@ -466,7 +466,7 @@ vec3 shade(vec2 p, float dU, M m){
   float cosT = clamp(N.z, 0.0, 1.0);
   float F = F0 + (1.0 - F0) * pow(1.0 - cosT, 3.0);
   float fa = clamp(F * u_fresnel * m.rim, 0.0, 1.0);
-  if (fa > 0.002) {
+  if (fa > 0.002 && x < 1.0) {                 // Fusion perf: flat interior needs no edge reflection (tiny F0, same colour)
     // 边缘反射：把玻璃外侧的内容沿边界镜像、压缩进边缘（边缘会“沾上”外面的颜色）
     vec2 rp = p + n2 * (dIn * 1.6 + w * 0.35);
     vec3 env = bgAt(rp, max(frost * 0.6, 2.0 * u_px));
@@ -475,7 +475,7 @@ vec3 shade(vec2 p, float dU, M m){
   }
 
   // ---- 接触阴影被折射进弧面：白底上形成一圈弯曲的灰色细环（在薄纱与 Fresnel 之后计算，避免被冲淡）----
-  if (u_contact > 0.001) {
+  if (u_contact > 0.001 && dIn < max(u_shR * 0.5, w * 2.0) + 4.0 * u_px) {   // Fusion perf: contact ring only lives near the rim
     float dS = mapAll(bp + d0);
     float band = max(u_shR * 0.16, 2.0 * u_px);
     float cs = dS < 0.0 ? exp(dS / band) : 1.0 - smoothstep(0.0, u_shR * 0.5, dS);

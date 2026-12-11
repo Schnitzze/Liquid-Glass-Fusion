@@ -61,9 +61,13 @@ Presets: `auto` · `default` · `regular` · `clear` · `thick` · `prism` · `l
 
 Not included: a native `wgpu`/WGSL port of the glass shader. The per-pixel shader is still GLSL (WebGL2) only.
 
+## Apple behaviours
+
+Built from Apple's own documentation (see [`docs/APPLE_REFERENCE.md`](docs/APPLE_REFERENCE.md)): `lg.show()/hide()` materialize glass by ramping its lensing, `add(el, { lift: true })` makes a knob turn into glass only while touched, `lg.morph(button, menu)` pops a control open into a menu, larger glass gets thicker lensing and deeper shadows, and big surfaces do not flip light/dark.
+
 ## Performance (WebGL2 engine)
 
-Idle frames cost nothing: the engine hashes the shapes, parameters and backdrop and skips all GL work when nothing changed. With a static backdrop (`liveBackground: false` for a canvas) the scene and blur pyramid are cached and moving glass costs one shader pass per frame. Render resolution adapts down to 55 % of the DPR cap on slow GPUs (`adaptiveQuality: false` turns it off). Video and live canvases still redraw every frame.
+The glass shader only runs inside tight boxes around your elements, so cost follows glass area. Idle frames cost nothing: the engine hashes the shapes, parameters and backdrop and skips all GL work when nothing changed. With a static backdrop (`liveBackground: false` for a canvas) the scene and blur pyramid are cached and moving glass costs one shader pass per frame. Render resolution adapts down to 55 % of the DPR cap on slow GPUs (`adaptiveQuality: false` turns it off). Video and live canvases still redraw every frame.
 
 ## Android example app
 

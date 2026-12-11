@@ -22,6 +22,12 @@ export interface DragOptions {
 }
 
 export interface AddOptions extends Partial<GlassParams> {
+  /** Start dematerialized; reveal with show() or morph(). */
+  hidden?: boolean;
+  /** Solid at rest, glass while pressed (slider / switch knobs). CSS gets --lg-lift (0..1). */
+  lift?: boolean;
+  /** Scale thickness, lensing and shadow with element size (default true). */
+  sizeAdapt?: boolean;
   role?: Role;
   surface?: 'photo' | 'video' | 'gradient' | 'map' | '3d' | 'text' | 'ui' | 'list' | 'solid';
   busyness?: number;
@@ -56,6 +62,11 @@ export interface LiquidGlassInstance {
   remove(target: string | Element | Iterable<Element>): this;
   set(params: ParamsInput): this;
   opacity(v: number): this;
+  /** Materialize in / out (lensing ramps, no plain fade). */
+  show(target: string | Element | Iterable<Element>): this;
+  hide(target: string | Element | Iterable<Element>): this;
+  /** Morph one glass element into another (button to menu). */
+  morph(from: string | Element, to: string | Element, options?: { open?: boolean; duration?: number }): Promise<void>;
   tabbar(target: string | Element, options?: Record<string, unknown>): TabBarController | null;
   moveTo(target: string | Element, x: number, y: number, animate?: boolean): this;
   destroy(): void;

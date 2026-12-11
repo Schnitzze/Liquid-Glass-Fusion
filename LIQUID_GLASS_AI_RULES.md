@@ -91,6 +91,8 @@ Always start from a preset, then override ≤ 3 params.
 
 **Opacity is one knob:** `lg.opacity(v)` / `params.opacity` (0 clear … 1 frosted) sets `frost` and `veil` together. Offer exactly this one control to users instead of exposing blur and veil separately.
 
+**Apple animations (use these, do not fake them with CSS fades):** `lg.show/hide(el)` to appear/disappear (materialize), `add(el,{lift:true})` for slider/switch knobs (solid at rest, glass on touch; fade the solid look with `var(--lg-lift)`), `lg.morph(button, panel)` for button-to-menu, `add(el,{hidden:true})` for a panel that starts hidden. Never put glass on glass, never use more than ~10 glass elements (hard limit 10 per engine), keep glass on the control/navigation layer only. Details and sources: `docs/APPLE_REFERENCE.md`.
+
 **Motion is firm by default** (no jelly, no press zoom, critically damped tab bar), like Apple. `motion: 'liquid'` in `create()` brings back the jelly. Do not add wobble to controls unless asked.
 
 | Preset | Use for | Key values |

@@ -83,3 +83,11 @@
 
 /* text/icons placed on glass follow the engine's adaptive tone (data-lg-tone + --lg-fg) */
 [data-lg-tone] { color: var(--lg-fg); }
+
+/* Scroll edge effect: content dissolves into the background under floating glass bars.
+   Put it on the scroller; tune the fade height with --lg-edge. */
+.lg-scroll-edge {
+  --lg-edge: 56px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--lg-edge), #000 calc(100% - var(--lg-edge)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--lg-edge), #000 calc(100% - var(--lg-edge)), transparent 100%);
+}

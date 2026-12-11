@@ -61,11 +61,75 @@
     }
     return p;
   };
+  /* Fusion: morph (FLIP + materialize). The target animates from the source's box to its own box with a
+     slightly bouncy ease, while the source dematerializes and the target's content fades in late. */
+  const morph = (engine, from, to, opt) => {
+    const A = $(from), B = $(to);
+    if (!A || !B) return Promise.resolve();
+    const open = opt.open !== false, dur = opt.duration || 480;
+    const reduce = REDUCED_MOTION;
+    const kids = Array.from(B.children);
+    const ease = 'cubic-bezier(.2,.9,.25,1.12)';
+    const box = (e) => e.getBoundingClientRect();
+    const run = (el, a, b, fwd) => {
+      const ra = box(a), rb = box(b);
+      const sx = ra.width / Math.max(rb.width, 1), sy = ra.height / Math.max(rb.height, 1);
+      const dx = ra.left + ra.width / 2 - (rb.left + rb.width / 2), dy = ra.top + ra.height / 2 - (rb.top + rb.height / 2);
+      const t0 = `translate(${dx}px,${dy}px) scale(${sx},${sy})`;
+      return el.animate(fwd ? [{ transform: t0 }, { transform: 'none' }] : [{ transform: 'none' }, { transform: t0 }], { duration: reduce ? 1 : dur, easing: fwd ? ease : 'cubic-bezier(.4,0,.6,1)', fill: 'both' });
+    };
+    if (open) {
+      engine.show(B, true);
+      B.style.pointerEvents = '';
+      kids.forEach((k) => k.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: reduce ? 1 : dur, fill: 'backwards' }));
+      const an = run(B, A, B, true);
+      setTimeout(() => engine.show(A, false), dur * 0.12);
+      return an.finished.then(() => { an.cancel(); });
+    }
+    engine.show(A, true);
+    kids.forEach((k) => k.animate([{ opacity: 1 }, { opacity: 0, offset: 0.4 }, { opacity: 0 }], { duration: reduce ? 1 : dur * 0.8, fill: 'forwards' }));
+    const an = run(B, A, B, false);
+    setTimeout(() => engine.show(B, false), dur * 0.55);
+    return an.finished.then(() => { an.cancel(); kids.forEach((k) => k.getAnimations().forEach((x) => x.cancel())); });
+  };
+  /* Fusion: write the materialize state to the element (content fades in late, visibility off when fully gone). */
+  const setMat = (it, m) => {
+    const el = it.el;
+    if (it.o.lift) {
+      const v = m.toFixed(2); if (it._lv !== v) { it._lv = v; el.style.setProperty('--lg-lift', v); }
+      return;
+    }
+    const v = m.toFixed(2); if (it._mv === v) return; it._mv = v;
+    el.style.setProperty('--lg-m', v);
+    const gone = m < 0.004;
+    if (gone !== it._gone) { it._gone = gone; el.style.visibility = gone ? 'hidden' : ''; }
+    el.style.opacity = m >= 0.995 ? '' : String(sstep(0.35, 1, m));
+  };
+  /* Fusion perf: tight scissor boxes (canvas px) around every shape + its shadow/merge margin. */
+  const glassRects = (shapes, k, P, cw, ch) => {
+    const mg = (Math.max(P.mergeK, P.shadowR * 1.2 + Math.abs(P.shadowY), 8) + 8) * k;
+    let rs = [];
+    for (const s of shapes) {
+      if (s.op === 0) continue;
+      const hw = (s.w / 2) * (1 + Math.abs(s.s || 0)) * k + mg, hh = (s.h / 2) * (1 + Math.abs(s.s || 0)) * k + mg;
+      const x0 = Math.max(0, Math.floor(s.x * k - hw)), x1 = Math.min(cw, Math.ceil(s.x * k + hw));
+      const y0 = Math.max(0, Math.floor(s.y * k - hh)), y1 = Math.min(ch, Math.ceil(s.y * k + hh));
+      if (x1 > x0 && y1 > y0) rs.push([x0, y0, x1, y1]);
+    }
+    for (let again = true; again;) {                  // merge overlapping boxes so no pixel is shaded twice
+      again = false;
+      for (let i = 0; i < rs.length && !again; i++) for (let j = i + 1; j < rs.length; j++) {
+        const a = rs[i], b = rs[j];
+        if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) { rs[i] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; rs.splice(j, 1); again = true; break; }
+      }
+    }
+    let area = 0; for (const r of rs) area += (r[2] - r[0]) * (r[3] - r[1]);
+    return area > cw * ch * 0.8 ? null : rs;          // nearly full screen: scissoring would not pay off
+  };
   /* Fusion: default motion is firm (Apple-like: no jelly stretch, no press zoom). motion: 'liquid' restores the springy jelly. */
   const firmDefaults = function (o) {
     if (this.opts.motion === 'liquid') return;
-    if (o.jelly == null) o.jelly = 0;
-    if (o.pressScale == null) o.pressScale = 0;
+    if (o.jelly == null) o.jelly = 0;               // no gel stretch; press zoom + glow stay (Apple's interactive())
   };
   /* Fusion: when the user asks for reduced motion every spring settles instantly and jelly is off. */
   let REDUCED_MOTION = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -860,7 +924,7 @@
         // fighting over style.translate, and the second one saving the already-blanked inline style
         if (this.items.some((i) => i.el === el)) this.remove(el);
         const it = {
-          el, o: Object.assign({}, o), press: new Spring(0, 0.3, 0.55), adapt: new Spring(1, 0.5, 1), light: true, seen: false,
+          el, o: Object.assign({}, o), press: new Spring(0, 0.3, 0.55), adapt: new Spring(1, 0.5, 1), mat: new Spring(o.hidden ? 0 : 1, 0.34, 0.9), light: true, seen: false,
           group: o.group != null ? o.group : this.groupSeq++,
           saved: { background: el.style.background, backdropFilter: el.style.backdropFilter, webkitBackdropFilter: el.style.webkitBackdropFilter, boxShadow: el.style.boxShadow, position: el.style.position, zIndex: el.style.zIndex },
         };
@@ -888,6 +952,7 @@
         Object.assign(it.el.style, it.saved);
         it.el.classList.remove('lg-glass');
         clearTone(it.el); clearVars(it.el);
+        it.el.style.opacity = ''; it.el.style.visibility = ''; it.el.style.removeProperty('--lg-m'); it.el.style.removeProperty('--lg-lift');
         if (it.motion) it.motion.destroy();
         return false;
       });
@@ -915,6 +980,8 @@
       return tb;
     }
     item(el) { const e = $(el); return this.items.find((i) => i.el === e); }
+    /** Materialize in/out: the glass appears by ramping its lensing up (or down), not by fading. */
+    show(target, on = true) { const els = $$(target); for (const it of this.items) if (els.includes(it.el)) { it.mat.t = on ? 1 : 0; } this._sig = null; }
     _firmDefaults(o) { firmDefaults.call(this, o); }
     set(params) {
       Object.assign(this.P, cleanParams(applyOpacity(params || {}), 'params'));
@@ -999,8 +1066,14 @@
       const cr = this.canvas.getBoundingClientRect();
       const shapes = [];
       for (const it of this.items) {
-        it.adapt.step(dt);
+        it.adapt.step(dt); it.mat.step(dt);
         const jl = it.motion ? it.motion.step(dt, false) : null;
+        // Materialize (Apple: objects appear by modulating the light bending, not by fading).
+        // `lift`: rests as a quiet solid element and turns into glass while touched (slider/switch knobs).
+        let m = clamp(it.mat.v, 0, 1.05);
+        if (it.o.lift) m = Math.min(m, clamp(it.motion ? it.motion.press.v * 1.15 : 0, 0, 1));
+        setMat(it, m);
+        if (m < 0.004) continue;
         const r = it.el.getBoundingClientRect();
         if (r.width < 1 || r.height < 1) continue;
         const w = r.width, h = r.height, x = r.left - cr.left + w / 2, y = r.top - cr.top + h / 2;
@@ -1010,7 +1083,8 @@
         // adaptivity (+ auto tuning)
         const an = this._analyze(it, x, y, w, h);
         if (an) {
-          if (an.brightness > 0.6) it.light = true; else if (an.brightness < 0.42) it.light = false;
+          // small elements flip light/dark with the backdrop; big surfaces (sheets, sidebars) keep their look
+          if (!(it.seen && Math.min(w, h) > 150)) { if (an.brightness > 0.6) it.light = true; else if (an.brightness < 0.42) it.light = false; }
           it.adapt.t = it.light ? 1 : 0;
           if (!it.seen) { it.adapt.v = it.adapt.t; it.seen = true; }
           setTone(it.el, it.light ? 'light' : 'dark');
@@ -1027,6 +1101,9 @@
           setTone(it.el, o.tone);
         }
         const sc = 1;
+        // Apple: larger glass looks thicker (deeper shadow, stronger lensing); shadows deepen over busy content
+        const sizeK = o.sizeAdapt === false ? 1 : clamp(1 + 0.32 * Math.log2(Math.min(w, h) / 72), 0.85, 1.7);
+        const shBusy = an ? 0.8 + 0.4 * clamp(an.busyness, 0, 1) : 1;
         const rad = o.radius != null ? o.radius : parseRadius(it.el, w, h);
         const frost = o.frost != null ? o.frost : per.frost != null ? per.frost : P.frost;
         const bez = o.bezel != null ? o.bezel : per.bezel != null ? per.bezel : 0;
@@ -1040,8 +1117,9 @@
           frost, adapt: it.adapt.v, zoom: o.zoom || per.zoom || P.zoom,
           veil: (o.veil != null ? o.veil : per.veil != null ? per.veil : P.veil) / Math.max(P.veil, 1e-3),
           rim: o.rim != null ? o.rim : per.rimI != null ? per.rimI / Math.max(P.rimI, 1e-3) : 1,
-          bezel: bez, thick, refr: o.refr != null ? o.refr : per.refr != null ? per.refr : 1,
-          sh: o.shadow != null ? o.shadow : per.shadowA != null ? per.shadowA / Math.max(P.shadowA, 1e-3) : 1,
+          bezel: bez, thick: thick * sizeK * (0.3 + 0.7 * m), refr: (o.refr != null ? o.refr : per.refr != null ? per.refr : 1) * (0.9 + 0.1 * sizeK) * m,
+          sh: (o.shadow != null ? o.shadow : per.shadowA != null ? per.shadowA / Math.max(P.shadowA, 1e-3) : 1) * sizeK * shBusy * m,
+          op: it.o.lift ? sstep(0, 0.35, m) : sstep(0, 0.22, m),
         });
       }
 
@@ -1100,6 +1178,18 @@
       }
       }
       // ---- 3. glass → screen ----
+      // Heavy glass shader only inside tight boxes; everything else is a plain blit of the scene.
+      const rects = top.length || P.debugFull ? null : glassRects(shapes, k, P, this.cw, this.ch);
+      if (rects) {
+        const us = this.pScene.u;
+        gl.useProgram(this.pScene.p);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, this.cw, this.ch);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.texBg);
+        gl.uniform1i(us.u_tex, 0); gl.uniform2f(us.u_res, this.cw, this.ch); gl.uniform1i(us.u_mode, 2);
+        gl.uniform4f(us.u_img, this._mr.x * k, this._mr.y * k, this._mr.w * k, this._mr.h * k);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
       u = this.pGlass.u;
       gl.useProgram(this.pGlass.p);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -1132,7 +1222,11 @@
       gl.uniform1i(u.u_nf, 0); gl.uniform1i(u.u_nsp, 0);
       this._uploadShapes(u, shapes);
       if (top.length) gl.bindFramebuffer(gl.FRAMEBUFFER, this.A.fbo);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (rects) {
+        gl.enable(gl.SCISSOR_TEST);
+        for (const r of rects) { gl.scissor(r[0], this.ch - r[3], r[2] - r[0], r[3] - r[1]); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+        gl.disable(gl.SCISSOR_TEST);
+      } else gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (top.length) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.A.tex);
@@ -1447,6 +1541,7 @@
       el.style.backdropFilter = `url(#${it.id})`;
       el.style.webkitBackdropFilter = `url(#${it.id})`;
     }
+    show(target, on = true) { for (const el of $$(target)) { el.style.transition = 'opacity .25s'; el.style.opacity = on ? '' : '0'; el.style.pointerEvents = on ? '' : 'none'; } }
     _firmDefaults(o) { firmDefaults.call(this, o); }
     set(params) { Object.assign(this.P, cleanParams(applyOpacity(params || {}), 'params')); this.items.forEach((it) => this._apply(it)); }
     item(el) { const e = $(el); return this.items.find((i) => i.el === e); }
@@ -1503,6 +1598,7 @@
         Object.assign(it.el.style, it.saved);
         it.el.classList.remove('lg-glass');
         clearTone(it.el); clearVars(it.el);
+        it.el.style.opacity = ''; it.el.style.visibility = ''; it.el.style.removeProperty('--lg-m'); it.el.style.removeProperty('--lg-lift');
         if (it.motion) it.motion.destroy();
         return false;
       });
@@ -1546,6 +1642,12 @@
       remove(t) { engine.remove(t); return api; },
       set(p) { engine.set(p); return api; },
       opacity(v) { engine.set({ opacity: v }); return api; },
+      /** Materialize elements in (lensing ramps up) or out. */
+      show(t) { engine.show(t, true); return api; },
+      hide(t) { engine.show(t, false); return api; },
+      /** Morph one glass element into another (button -> menu, like Apple's glassEffectID transitions).
+          `open` (default true): `from` dissolves into `to`; false reverses it. Returns a Promise. */
+      morph(from, to, opt) { return morph(engine, from, to, opt || {}); },
       /** Animated tab bar: resting pill + liquid droplet on press & slide. Returns a controller with select(i). */
       tabbar(t, o) { return engine.tabbar(t, o); },
       /** Programmatically move a draggable element (offset from its layout position, CSS px). */

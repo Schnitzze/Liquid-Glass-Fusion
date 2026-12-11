@@ -42,7 +42,13 @@
   .track { position: relative; height: 56px; touch-action: none; }
   .track .rail { position: absolute; left: 0; right: 0; top: 17px; height: 22px; border-radius: 999px; background: rgba(255,255,255,.35); overflow: hidden; }
   .track .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: #0a84ff; }
-  .thumb { position: absolute; top: 4px; width: 78px; height: 48px; border-radius: 999px; }
+  /* resting knob is solid white; it turns into glass only while touched (Apple: the knob lifts into Liquid Glass) */
+  .thumb { position: absolute; top: 4px; width: 78px; height: 48px; border-radius: 999px; background: rgba(255,255,255, calc(.96 - var(--lg-lift, 0) * .96)); box-shadow: 0 2px 8px rgba(0,0,0,calc(.25 - var(--lg-lift, 0) * .25)); }
+  #app > .menu { position: absolute; z-index: 5; left: 16px; right: 16px; bottom: 104px; border-radius: 34px; padding: 8px; color: #fff; }
+  .menu .mi { display: flex; align-items: center; gap: 14px; height: 58px; padding: 0 14px; font-size: 17px; font-weight: 500; border-radius: 26px; }
+  .menu .mi:active { background: rgba(255,255,255,.18); }
+  .menu .mi .ic { width: 38px; height: 38px; flex: none; } .menu .mi svg { width: 20px; height: 20px; }
+  .menu .mi.sel::after { content: '✓'; margin-left: auto; font-weight: 700; }
 
   .spacer { flex: 1 1 0; min-height: 0; }
   .tabs { flex: none; height: 68px; border-radius: 999px; display: flex; padding: 6px; gap: 2px; color: var(--lg-fg, #fff); justify-content: space-between; }
@@ -80,6 +86,11 @@
     <div class="track" id="track"><div class="rail"><div class="fill" id="fill"></div></div><div class="thumb" id="thumb"></div></div>
   </div>
 
+  <div class="menu" id="menu">
+    <div class="mi sel"><div class="ic on"><svg viewBox="0 0 24 24" fill="#fff"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></div>Do Not Disturb</div>
+    <div class="mi"><div class="ic"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 7h16v12H4zM9 4h6v3H9z"/></svg></div>Work</div>
+    <div class="mi"><div class="ic"><svg viewBox="0 0 24 24" fill="#fff"><path d="M3 19V9l4 3 5-6 5 6 4-3v10z"/></svg></div>Sleep</div>
+  </div>
   <div class="spacer"></div>
   <div class="tabs" id="tabs">
     <button><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2l9 7.6h-2.6V20h-4.8v-6h-3.2v6H5.6v-9.2H3z"/></svg>Home</button>
@@ -109,10 +120,11 @@ for (let i = 0; i < 8; i++) { const s = w * .17, x = w * .08 + (i % 4) * (w * .2
   g.fillStyle = icons[i]; g.beginPath(); g.roundRect(x, y, s, s, s * .27); g.fill();
   g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(x + s / 2, y + s / 2, s * .22, 0, 7); g.fill(); }
 
-const lg = LiquidGlass.create({ background: cv, liveBackground: false, preset: 'apple', params: { maxDpr: 1.5 } });
-const firm = { jelly: 0, pressScale: 0 };               // firm like Apple: no jelly stretch, no press zoom
+const lg = LiquidGlass.create({ background: cv, liveBackground: false, preset: 'apple', params: { maxDpr: 1.25 } });
+const firm = {};                                         // firm defaults: no gel stretch; press zoom + glow stay
 lg.add('#tA', firm).add('#tB', firm).add('#c1', firm).add('#c2', firm).add('#fo', firm)
-  .add('#v1', firm).add('#v2', firm).add('#thumb', Object.assign({ bezel: 20, thickness: 30 }, firm));
+  .add('#v1', firm).add('#v2', firm).add("#thumb", Object.assign({ bezel: 20, thickness: 30, lift: true }, firm))
+  .add('#menu', { hidden: true });
 lg.tabbar('#tabs', { firm: true });
 
 const $ = (id) => document.getElementById(id);
@@ -136,6 +148,14 @@ drag($('track'), (x) => { const tr = $('track').clientWidth, th = $('thumb').off
 drag($('v1'), (x, y) => { $('v1').querySelector('i').style.height = Math.max(8, Math.min(100, y * 100)) + '%'; });
 drag($('v2'), (x, y) => { $('v2').querySelector('i').style.height = Math.max(8, Math.min(100, y * 100)) + '%'; });
 setOpacity(0.5);
+/* Focus pill morphs into a menu and back (Apple: buttons morph into menus and popovers) */
+let menuOpen = false;
+const toggleMenu = (open) => { if (open === menuOpen) return; menuOpen = open; open ? lg.morph('#fo', '#menu') : lg.morph('#fo', '#menu', { open: false }); };
+$('fo').addEventListener('click', () => toggleMenu(true));
+$('menu').addEventListener('click', (e) => {
+  const mi = e.target.closest('.mi'); if (mi) { document.querySelectorAll('.mi').forEach((x) => x.classList.toggle('sel', x === mi)); }
+  toggleMenu(false);
+});
 addEventListener('resize', () => setOpacity(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--o'))));
 </script>
 </body>
